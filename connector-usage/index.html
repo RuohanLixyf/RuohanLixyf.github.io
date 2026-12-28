@@ -89,12 +89,25 @@ canvas, #svg { position: absolute; inset: 0; width: 100%; height: 100%; display:
 .tl span:hover { background: #e2e7ee; }
 .clock { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); flex: none; min-width: 6.5rem; text-align: right; }
 .hint { font-size: 11px; color: var(--faint); flex: none; }
-@media (max-width: 900px) {
-  body { overflow: auto; } .app { height: auto; grid-template-rows: auto auto 70vh auto; }
-  .ttl p, .hint { display: none; }
-  .card { width: auto; right: 1rem; left: 1rem; top: auto; bottom: 1rem; max-height: 45%; }
-  .key { display: none; }
+/* phones: force landscape + compact layout (desktop untouched) */
+@media (max-width: 900px) and (orientation: portrait) {
+  html, body { overflow: hidden; }
+  .app { position: fixed; top: 0; left: 100vw; width: 100vh; height: 100vw; transform-origin: top left; transform: rotate(90deg); }
 }
+html.compact .top { padding: .3rem .8rem; gap: .6rem; }
+html.compact .mark { width: 26px; height: 26px; }
+html.compact .ttl h1 { font-size: .9rem; }
+html.compact .ttl p, html.compact .hint, html.compact .key, html.compact .note, html.compact .clock { display: none; }
+html.compact .top nav.logos { gap: .7rem; } html.compact .top nav.logos img { height: 20px; } html.compact .top nav.logos img:first-child { height: 26px; }
+html.compact .rail { padding: .2rem .8rem; } html.compact .rail button { padding: .15rem .5rem; font-size: 11px; }
+html.compact .card { left: .6rem; top: .6rem; width: 15rem; max-height: calc(100% - 1.2rem); padding: .7rem .8rem; gap: .4rem; border-radius: 12px; }
+html.compact .card .no b { font-size: 1.3rem; } html.compact .card h2 { font-size: 1rem; }
+html.compact .card p { font-size: 11.5px; line-height: 1.4; } html.compact .card .stats { grid-template-columns: repeat(3, 1fr); gap: .3rem; } html.compact .card .stats div { padding: .3rem .4rem; }
+html.compact .card .stats strong { font-size: 1.05rem; } html.compact .card .stats small { font-size: 10px; }
+html.compact .bar { padding: .3rem .8rem; gap: .5rem; } html.compact .bar .btn { width: 28px; height: 28px; } html.compact .bar .btn.main { width: 32px; height: 32px; }
+html.compact .outro { gap: .4rem; } html.compact .outro li { padding: .4rem .5rem; gap: .2rem; } html.compact .outro .logo { height: 2rem; }
+html.compact .outro .nm { font-size: 11px; } html.compact .outro .sub, html.compact .outro p { font-size: 10px; } html.compact .outro .quote { font-size: 1.1rem; padding: .4rem 1rem; }
+
 #svg text { font-family: var(--sans); fill: #364153; }
 #svg .serif { font-family: var(--serif); }
 .axis line { stroke: #cdd3dc; } .axis text { font-size: 12px; fill: var(--muted); }
@@ -182,14 +195,14 @@ const TRIPS = () => lazy('trips', () => D.trips.map(dec));
 
 let W = 0, H = 0, DPR = 1;
 function resize() {
-  const r = $('stage').getBoundingClientRect(); W = Math.max(320, r.width); H = Math.max(260, r.height); DPR = Math.min(2, devicePixelRatio || 1);
+  document.documentElement.classList.toggle('compact', Math.min(innerWidth, innerHeight) < 520); const st = $('stage'); W = Math.max(320, st.offsetWidth); H = Math.max(200, st.offsetHeight); DPR = Math.min(2, devicePixelRatio || 1);
   for (const c of [base, fx]) { c.width = W * DPR; c.height = H * DPR; }
   bctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 }
-const wide = () => W > 900;
-const cardW = () => (wide() ? Math.min(400, W * .3) + 40 : 0);
-function mapBox(pad = 30) { const l = cardW() + pad; return { x: l, y: pad + 10, w: W - l - pad - (wide() ? 40 : 0), h: H - 2 * pad - 30 }; }
+const wide = () => W > 560;
+const cardW = () => (wide() ? $('card').offsetWidth + 20 : 0);
+function mapBox(pad = 30) { if (document.documentElement.classList.contains('compact')) { const l = cardW() + 6; return { x: l, y: 8, w: W - l - 8, h: H - 16 }; } const l = cardW() + pad; return { x: l, y: pad + 10, w: W - l - pad - (wide() ? 40 : 0), h: H - 2 * pad - 30 }; }
 function projector(b, box) {
   const lat0 = (b[1] + b[3]) / 2, k = Math.cos(lat0 * Math.PI / 180), w = (b[2] - b[0]) * k, h = b[3] - b[1];
   const s = Math.min(box.w / w, box.h / h), ox = box.x + (box.w - w * s) / 2, oy = box.y + (box.h - h * s) / 2;
@@ -696,7 +709,7 @@ function loop(now) {
       const s = SC[cur];
       tl.children[cur].querySelector('i').style.width = Math.min(100, sceneT / s.dur * 100) + '%';
       $('clock').textContent = mmss(startOf(cur) + Math.min(sceneT, s.dur)) + ' / ' + mmss(TOTAL);
-      if (sceneT >= s.dur) { if (cur < SC.length - 1) go(cur + 1); else setPlaying(false); }
+      if (sceneT >= s.dur) go(cur + 1);
     }
   }
   requestAnimationFrame(loop);
