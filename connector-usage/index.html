@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connector Usage | Do observed trips follow zone connector assumptions?</title>
+<meta name="description" content="An animated research story: 778,551 connected-vehicle trajectories, translated to the Richmond regional planning network, test where trips really enter and leave the network compared with the model's zone connectors.">
+<style>
+:root {
+  --bg: #f8f5ee; --paper: #ffffff; --ink: #093466; --muted: #5a6475; --faint: #8b94a3; --line: #e4ddcc; --soft: #f1ece0;
+  --plan: #7d8aa0; --osm: #e07b39; --conn: #baa056; --flow: #005ba2; --model: #b02222; --egress: #e07b39; --access: #27a5e8;
+  --short: #27a5e8; --long: #093466; --good: #2e9e5b;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+body { overflow: hidden; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--access); outline-offset: 2px; border-radius: 4px; }
+.app { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100vh; }
+.top { display: flex; align-items: center; gap: 1.2rem; padding: .7rem 1.4rem; background: var(--paper); border-bottom: 1px solid var(--line); }
+.mark { width: 38px; height: 38px; flex: none; display: block; }
+.mark img { width: 100%; height: 100%; display: block; border-radius: 9px; box-shadow: 0 0 0 1px var(--line); }
+.outro { position: absolute; display: none; flex-direction: column; gap: .8rem; }
+.outro.on { display: flex; }
+.outro .quote { align-self: center; text-align: center; background: rgba(255,255,255,.93); border: 1px solid var(--line); border-radius: 18px; padding: .8rem 2rem; font-family: var(--serif); font-size: clamp(1.4rem, 2.6vw, 2.4rem); line-height: 1.2; display: flex; flex-direction: column; animation: up .7s both; }
+.outro .quote em { font-style: normal; color: var(--flow); }
+.outro ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.outro li { background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 14px; padding: .9rem 1rem; display: flex; flex-direction: column; gap: .45rem; box-shadow: 0 8px 22px rgba(24,32,46,.07); opacity: 0; animation: up .6s cubic-bezier(.2,.8,.2,1) forwards; }
+.outro li { animation-delay: 2.5s; } .outro li:nth-child(2) { animation-delay: 2.8s; } .outro li:nth-child(3) { animation-delay: 3.1s; }
+.outro .logo { height: 4.2rem; display: flex; align-items: center; justify-content: center; }
+.outro .logo img { max-width: 92%; max-height: 100%; object-fit: contain; }
+.outro .nm { font-weight: 600; font-size: 14px; }
+.outro .sub { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.outro p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; background: rgba(255,255,255,.9); border-radius: 10px; padding: .5rem .75rem; opacity: 0; animation: up .6s 3.6s forwards; }
+html.static .outro li, html.static .outro p, html.static .outro .quote { animation: none; opacity: 1; }
+.ttl { min-width: 0; }
+.ttl h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.22rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl p { margin: .1rem 0 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top nav { margin-left: auto; display: flex; gap: .5rem; flex: none; }
+.top nav a, .top nav button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: .38rem .85rem; font-size: 13px; color: var(--ink); text-decoration: none; cursor: pointer; }
+.top nav.logos { align-items: center; gap: 1.4rem; }
+.top nav.logos img { height: 34px; width: auto; display: block; }
+.top nav.logos img:first-child { height: 46px; }
+.top nav a:hover, .top nav button:hover { background: var(--soft); }
+.rail { display: flex; gap: .4rem; padding: .55rem 1.4rem; background: var(--paper); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.rail button { flex: none; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: .3rem .7rem; font-size: 12.5px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: .45rem; }
+.rail button .n { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--faint); }
+.rail button:hover { background: var(--soft); }
+.rail button.on { background: var(--ink); color: #fff; }
+.rail button.on .n { color: #c8cfdb; }
+.stage { position: relative; min-height: 0; overflow: hidden; background: var(--bg); }
+.stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 1px 1px, #e6dfcd 1px, transparent 1.3px) 0 0 / 24px 24px; opacity: .8; }
+canvas, #svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.card { position: absolute; left: 1.4rem; top: 1.4rem; width: min(25rem, calc(100% - 2.8rem)); max-height: calc(100% - 2.8rem); overflow-y: auto; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(24,32,46,.08); padding: 1.25rem 1.35rem 1.2rem; display: flex; flex-direction: column; gap: .65rem; }
+.card .no { display: flex; align-items: baseline; gap: .6rem; }
+.card .no b { font-family: var(--serif); font-weight: 400; font-size: 2.1rem; line-height: 1; color: var(--flow); font-variant-numeric: tabular-nums; }
+.card .no span { font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.card h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.42rem; line-height: 1.22; }
+.card p { margin: 0; font-size: 14.5px; line-height: 1.55; color: #364153; }
+.card p b { color: var(--ink); }
+.card .src { font-size: 12px; color: var(--faint); }
+.card .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .5rem; }
+.card .stats div { background: var(--soft); border-radius: 10px; padding: .55rem .65rem; display: flex; flex-direction: column; }
+.card .stats strong { font-family: var(--serif); font-weight: 400; font-size: 1.55rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.card .stats small { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.card > * { animation: up .55s cubic-bezier(.2,.8,.2,1) both; }
+.card > *:nth-child(2) { animation-delay: .07s; } .card > *:nth-child(3) { animation-delay: .14s; } .card > *:nth-child(4) { animation-delay: .21s; } .card > *:nth-child(5) { animation-delay: .28s; }
+@keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.key { position: absolute; right: 1.4rem; top: 1.4rem; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .8rem; font-size: 12.5px; color: #364153; display: flex; flex-direction: column; gap: .35rem; box-shadow: 0 6px 18px rgba(24,32,46,.06); }
+.key:empty { display: none; }
+.key .k { display: flex; align-items: center; gap: .5rem; }
+.key .ln { width: 18px; height: 4px; border-radius: 2px; flex: none; }
+.key .dt { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.key .ramp { width: 160px; height: 9px; border-radius: 3px; }
+.key .rl { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; }
+.note { position: absolute; right: 1.4rem; bottom: .9rem; max-width: 46rem; text-align: right; font-size: 12px; color: var(--faint); pointer-events: none; }
+.bar { display: flex; align-items: center; gap: .9rem; padding: .7rem 1.4rem; background: var(--paper); border-top: 1px solid var(--line); }
+.bar .btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; display: grid; place-items: center; flex: none; }
+.bar .btn:hover { background: var(--soft); }
+.bar .btn.main { background: var(--ink); border-color: var(--ink); width: 44px; height: 44px; border-radius: 50%; }
+.bar .btn.main svg { fill: #fff; }
+.bar svg { width: 14px; height: 14px; fill: var(--ink); }
+.tl { flex: 1; display: flex; gap: 3px; height: 30px; align-items: center; cursor: pointer; min-width: 0; }
+.tl span { position: relative; height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.tl span i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--flow); }
+.tl span.done i { width: 100%; background: #a9c6e0; }
+.tl span:hover { background: #e2e7ee; }
+.clock { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); flex: none; min-width: 6.5rem; text-align: right; }
+.hint { font-size: 11px; color: var(--faint); flex: none; }
+@media (max-width: 900px) {
+  body { overflow: auto; } .app { height: auto; grid-template-rows: auto auto 70vh auto; }
+  .ttl p, .hint { display: none; }
+  .card { width: auto; right: 1rem; left: 1rem; top: auto; bottom: 1rem; max-height: 45%; }
+  .key { display: none; }
+}
+#svg text { font-family: var(--sans); fill: #364153; }
+#svg .serif { font-family: var(--serif); }
+.axis line { stroke: #cdd3dc; } .axis text { font-size: 12px; fill: var(--muted); }
+.grid line { stroke: #e9ecf1; }
+.fi { opacity: 0; animation: fi .6s ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes fi { to { opacity: 1; } }
+.pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .45s cubic-bezier(.2,.8,.2,1.3) forwards; animation-delay: var(--d, 0s); }
+@keyframes pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--t, 1.4s) cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.grow { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); animation: grow .9s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes grow { to { transform: none; } }
+.paused #svg *, .paused .card > * { animation-play-state: paused !important; }
+html.static .fi, html.static .pop, html.static .draw, html.static .grow, html.static .card > * { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .fi, .pop, .draw, .grow, .card > * { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } }
+.credits { position: fixed; inset: 0; display: none; place-items: center; background: rgba(246,247,250,.97); z-index: 5; padding: 2rem; }
+.credits.on { display: grid; }
+.credits .in { max-width: 54rem; display: flex; flex-direction: column; gap: 1.2rem; }
+.credits h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 2rem; }
+.credits ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.credits li { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; display: flex; flex-direction: column; gap: .55rem; }
+.credits .logo { height: 5.4rem; display: grid; place-items: center; }
+.credits .logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.credits .nm { font-weight: 600; }
+.credits .sub, .credits p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.credits .close { align-self: flex-start; border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: .4rem 1rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="mark" href="https://villanova-transportation.github.io/" title="Villanova Human Mobility Labs"><img src="img/lab.svg" alt="Villanova Human Mobility Labs"></a>
+    <div class="ttl">
+      <h1>Do Observed Trips Follow Zone Connector Assumptions?</h1>
+      <p>Empirical evidence on path-level inference bias in regional planning models · Li, Farias, Zhu &amp; Xiong</p>
+    </div>
+    <nav class="logos"><img src="img/villanova.png" alt="Villanova University"><img src="img/gmu.png" alt="George Mason University"><img src="img/vdot.png" alt="Virginia Department of Transportation"></nav>
+  </header>
+  <div class="rail" id="rail" role="group" aria-label="Chapters"></div>
+  <main class="stage" id="stage">
+    <canvas id="base" aria-hidden="true"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <svg id="svg" aria-hidden="true"></svg>
+    <div class="key" id="key"></div>
+    <div class="note" id="note"></div>
+    <div class="outro" id="outro"><div class="quote"><span>Validate the boundary conditions</span><em>before judging the routes.</em></div><ul>
+      <li><span class="logo"><img src="img/villanova.png" alt="Villanova University"></span><span class="nm">Villanova University</span><span class="sub">Department of Civil and Environmental Engineering · Ruohan Li, Chenfeng Xiong</span></li>
+      <li><span class="logo"><img src="img/gmu.png" alt="George Mason University"></span><span class="nm">George Mason University</span><span class="sub">Department of Civil, Environmental, and Infrastructure Engineering · Adriana Valentina Farias, Shanjiang Zhu</span></li>
+      <li><span class="logo"><img src="img/vdot.png" alt="Virginia Department of Transportation"></span><span class="nm">Virginia Department of Transportation</span><span class="sub">Data access, financial support and guidance</span></li>
+    </ul><p>The findings, conclusions, and opinions expressed here are solely those of the authors and do not necessarily reflect the views or policies of VDOT or any other government agency. All maps show translated, network-level results only; no raw GPS points are displayed.</p>
+    <p>To be presented at the TRB 2027 Annual Meeting (poster TRBAM-27-05626).</p></div>
+    <article class="card" id="card" aria-live="polite"></article>
+  </main>
+  <footer class="bar">
+    <button type="button" class="btn" id="prev" aria-label="Previous scene" title="Previous (←)"><svg viewBox="0 0 16 16"><path d="M11 3v10L4 8z"/></svg></button>
+    <button type="button" class="btn main" id="play" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 16 16"><path id="playicon" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
+    <button type="button" class="btn" id="next" aria-label="Next scene" title="Next (→)"><svg viewBox="0 0 16 16"><path d="M5 3v10l7-5z"/></svg></button>
+    <div class="tl" id="tl" role="group" aria-label="Timeline"></div>
+    <span class="clock" id="clock">0:00 / 0:00</span>
+    <button type="button" class="btn" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 16 16"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg></button>
+    <span class="hint">Space · ← → · F</span>
+  </footer>
+</div>
+<script src="data.js"></script>
+<script>
+(() => {
+'use strict';
+const D = window.CU_DATA, [QX, QY, QQ] = D.q;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const svg = $('svg'), base = $('base'), fx = $('fx'), bctx = base.getContext('2d'), fctx = fx.getContext('2d');
+const STATIC = /[?&]static\b/.test(location.search);
+if (STATIC) document.documentElement.classList.add('static');
+const reduce = () => STATIC || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {}; ['plan', 'osm', 'conn', 'flow', 'model', 'egress', 'access', 'short', 'long', 'good'].forEach(k => C[k] = css('--' + k));
+
+const dec = a => { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([QX + x / QQ, QY + y / QQ]); } return o; };
+const cache = new Map();
+const lazy = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+const TAZ = () => lazy('taz', () => D.taz.map(t => ({ id: t.id, a: t.a, r: t.r.map(dec) })));
+const PLAN = () => lazy('plan', () => D.plan.map(([c, a]) => ({ c, p: dec(a) })));
+const FLOWS = () => lazy('flows', () => D.flows.map(([v, a]) => ({ v, p: dec(a) })).sort((a, b) => a.v - b.v));
+const TRIPS = () => lazy('trips', () => D.trips.map(dec));
+
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  const r = $('stage').getBoundingClientRect(); W = Math.max(320, r.width); H = Math.max(260, r.height); DPR = Math.min(2, devicePixelRatio || 1);
+  for (const c of [base, fx]) { c.width = W * DPR; c.height = H * DPR; }
+  bctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+const wide = () => W > 900;
+const cardW = () => (wide() ? Math.min(400, W * .3) + 40 : 0);
+function mapBox(pad = 30) { const l = cardW() + pad; return { x: l, y: pad + 10, w: W - l - pad - (wide() ? 40 : 0), h: H - 2 * pad - 30 }; }
+function projector(b, box) {
+  const lat0 = (b[1] + b[3]) / 2, k = Math.cos(lat0 * Math.PI / 180), w = (b[2] - b[0]) * k, h = b[3] - b[1];
+  const s = Math.min(box.w / w, box.h / h), ox = box.x + (box.w - w * s) / 2, oy = box.y + (box.h - h * s) / 2;
+  return p => [ox + (p[0] - b[0]) * k * s, oy + (b[3] - p[1]) * s];
+}
+const boundsOf = pts => { const a = [1e9, 1e9, -1e9, -1e9]; for (const [x, y] of pts) { if (x < a[0]) a[0] = x; if (y < a[1]) a[1] = y; if (x > a[2]) a[2] = x; if (y > a[3]) a[3] = y; } return a; };
+const padB = (b, f) => { const dx = (b[2] - b[0]) * f, dy = (b[3] - b[1]) * f; return [b[0] - dx, b[1] - dy, b[2] + dx, b[3] + dy]; };
+
+function strokePolys(ctx, P, list, style) {
+  ctx.save(); Object.assign(ctx, style); ctx.beginPath();
+  for (const p of list) { const a = P(p[0]); ctx.moveTo(a[0], a[1]); for (let i = 1; i < p.length; i++) { const q = P(p[i]); ctx.lineTo(q[0], q[1]); } }
+  ctx.stroke(); ctx.restore();
+}
+function ringPath(ctx, P, rings) { ctx.beginPath(); for (const r of rings) { r.forEach((q, i) => { const a = P(q); i ? ctx.lineTo(a[0], a[1]) : ctx.moveTo(a[0], a[1]); }); ctx.closePath(); } }
+function drawTaz(ctx, P, opt = {}) {
+  ctx.save(); ctx.lineWidth = .6; ctx.strokeStyle = '#d3d9e2';
+  for (const t of TAZ()) { ringPath(ctx, P, t.r); if (opt.active && t.a) { ctx.fillStyle = 'rgba(0,91,162,.08)'; ctx.fill(); } ctx.stroke(); }
+  ctx.restore();
+}
+function fillRings(ctx, P, rings, fill, stroke, lw = 1.5, dash) {
+  ctx.save(); ringPath(ctx, P, rings);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash); ctx.stroke(); }
+  ctx.restore();
+}
+const PLANSTYLE = [{ lineWidth: 1.6, strokeStyle: '#7d8aa0' }, { lineWidth: 1, strokeStyle: '#9aa5b6' }, { lineWidth: .5, strokeStyle: '#c3cad5' }, { lineWidth: .8, strokeStyle: 'rgba(186,160,86,.8)' }];
+
+// particles flowing along pixel-space polylines
+function makeFlow(polys, opt) {
+  const paths = [], wts = [];
+  polys.forEach((p, i) => { const L = [0]; for (let j = 1; j < p.length; j++) L.push(L[j - 1] + Math.hypot(p[j][0] - p[j - 1][0], p[j][1] - p[j - 1][1])); const len = L[L.length - 1]; if (len > 4) { paths.push({ p, L, len }); wts.push(opt.weights ? opt.weights[i] : len); } });
+  const cum = []; wts.reduce((s, v, i) => (cum[i] = s + v), 0); const tot = cum[cum.length - 1] || 1;
+  const pick = () => { const r = Math.random() * tot; let lo = 0, hi = cum.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; cum[m] < r ? lo = m + 1 : hi = m; } return lo; };
+  const parts = paths.length ? Array.from({ length: opt.n }, () => ({ k: pick(), s: Math.random(), v: (opt.speed || 60) * (.7 + Math.random() * .6) })) : [];
+  const at = (o, d) => { let i = 1; while (i < o.L.length - 1 && o.L[i] < d) i++; const a = o.p[i - 1], b = o.p[i], u = (d - o.L[i - 1]) / ((o.L[i] - o.L[i - 1]) || 1); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
+  return (ctx, dt) => {
+    ctx.fillStyle = opt.color; ctx.globalAlpha = opt.alpha || .9;
+    for (const q of parts) {
+      q.s += q.v * dt / 1000 / paths[q.k].len;
+      if (q.s >= 1) { q.s = 0; q.k = pick(); }
+      const [x, y] = at(paths[q.k], q.s * paths[q.k].len);
+      ctx.beginPath(); ctx.arc(x, y, opt.r || 1.8, 0, 6.283); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+}
+function offscreen(fn, w = W, h = H) { const c = document.createElement('canvas'); c.width = w * DPR; c.height = h * DPR; const x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); fn(x); return c; }
+function fadeFx(alpha) { fctx.save(); fctx.globalCompositeOperation = 'destination-out'; fctx.fillStyle = `rgba(0,0,0,${alpha})`; fctx.fillRect(0, 0, W, H); fctx.restore(); }
+
+function el(tag, attrs = {}, parent = svg) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'text' ? (e.textContent = v) : e.setAttribute(k, v);
+  parent.appendChild(e); return e;
+}
+const g = (a = {}, p = svg) => el('g', a, p);
+const fmt = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+function star(cx, cy, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; d += (i ? 'L' : 'M') + (cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1); } return d + 'Z'; }
+function counter(node, to, dur = 1600) {
+  if (!node) return; if (reduce()) { node.textContent = fmt(to); return; }
+  const t0 = performance.now(); const step = now => { if (!node.isConnected) return; const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3); node.textContent = fmt(to * e); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+}
+const RAMP = [[0, [255, 240, 196]], [.4, [246, 166, 84]], [.7, [214, 72, 56]], [1, [120, 22, 58]]];
+function ramp(t) { t = Math.max(0, Math.min(1, t)); for (let i = 1; i < RAMP.length; i++) if (t <= RAMP[i][0]) { const [a, ca] = RAMP[i - 1], [b, cb] = RAMP[i], u = (t - a) / (b - a); return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * u)).join(',')})`; } }
+function key(items) {
+  $('key').innerHTML = items.map(it => it.ramp ? `<div><div class="k">${it.label}</div><div class="ramp" style="background:linear-gradient(90deg,${[0, .25, .5, .75, 1].map(ramp).join(',')})"></div><div class="rl"><span>0%</span><span>50%</span><span>100%</span></div></div>`
+    : `<div class="k"><span class="${it.dot ? 'dt' : 'ln'}" style="background:${it.c}"></span>${it.label}</div>`).join('');
+}
+// progressive reveal of polylines onto the base canvas between t0 and t1 (ms)
+function reveal(list, P, styleOf, t0, t1) {
+  let done = 0;
+  return t => {
+    const u = Math.max(0, Math.min(1, (t - t0) / (t1 - t0))), k = Math.floor(u * list.length);
+    for (; done < k; done++) { const it = list[done]; bctx.save(); Object.assign(bctx, styleOf(it)); bctx.beginPath(); it.p.forEach((q, i) => { const a = P(q); i ? bctx.lineTo(a[0], a[1]) : bctx.moveTo(a[0], a[1]); }); bctx.stroke(); bctx.restore(); }
+  };
+}
+function axisBox(padTop = 60, padBot = 90, padL = 50) { const b = mapBox(40); return { l: b.x + padL, t: b.y + padTop, w: W - b.x - padL - 40 - (wide() ? 40 : 0), h: H - b.y - padTop - padBot }; }
+
+const CH = [
+  { id: 'setting', name: 'Setting' }, { id: 'data', name: 'Data & networks' }, { id: 'method', name: 'Translation' },
+  { id: 'f1', name: 'Connector mismatch' }, { id: 'cases', name: 'Trips vs. model paths' }, { id: 'f2', name: 'Route similarity' }, { id: 'end', name: 'Implications' }];
+
+const SC = [
+{ ch: 'setting', dur: 11000, title: 'The planning network',
+  card: `<div class="no"><b>01</b><span>Setting</span></div><h2>A regional model sees the road network through its own lens</h2>
+  <p>The <b>Richmond / Tri-Cities (RTC)</b> regional travel demand model divides the region into <b>traffic analysis zones</b> and represents roads as a planning network of about <b>40,000 links</b>.</p>
+  <p>The model stacks three layers: <b>zones</b>, the <b>planning network</b>, and the <b style="color:var(--conn)">connectors</b> that join them. Watch them merge into one model view.</p>
+  <p>Demand enters and leaves this network only through <b style="color:var(--conn)">zone connectors</b>, drawn here in gold. This story asks whether real trips enter and leave the network where those connectors say.</p>`,
+  note: 'VDOT RTC planning network: freeways, arterials, local links and centroid connectors.',
+  draw(S) {
+    const bx = mapBox(), P = projector(D.bounds, bx);
+    const L0 = offscreen(c => { for (const t of TAZ()) fillRings(c, P, t.r, t.a ? 'rgba(0,91,162,.16)' : 'rgba(125,138,160,.07)', '#aab3c2', .6); });
+    const L1 = offscreen(c => { for (const k of [2, 1, 0]) strokePolys(c, P, PLAN().filter(o => o.c === k).map(o => o.p), PLANSTYLE[k]); });
+    const L2 = offscreen(c => strokePolys(c, P, PLAN().filter(o => o.c === 3).map(o => o.p), { lineWidth: 1.3, strokeStyle: C.conn }));
+    const cx = bx.x + bx.w / 2, cy = bx.y + bx.h / 2, gap = bx.h * .17;
+    const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    S.frame = t => {
+      const a0 = ease(t / 1200), a1 = ease((t - 1500) / 1500), a2 = ease((t - 3200) / 1500), m = ease((t - 6000) / 2500), k = 1 - m;
+      const sc = 1 - .3 * k, d = sc * (1 - .3 * k), c = sc * .12 * k;
+      bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H);
+      const plate = (img, off, alpha, label, col) => {
+        if (alpha <= 0) return;
+        bctx.setTransform(DPR * sc, 0, DPR * c, DPR * d, DPR * (cx - sc * cx - c * cy), DPR * (cy - d * cy + off));
+        bctx.globalAlpha = alpha;
+        bctx.drawImage(img, 0, 0, W, H);
+        bctx.globalAlpha = 1; bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        if (label && k > .05) { bctx.globalAlpha = alpha * k; bctx.fillStyle = col; bctx.font = '600 14px ' + css('--sans'); bctx.fillText(label, Math.min(W - 250, cx + sc * bx.w * .32), cy + off - d * bx.h * .12); bctx.globalAlpha = 1; }
+      };
+      plate(L0, gap * k, a0, 'Layer 1 · Traffic analysis zones', '#5a6475');
+      plate(L1, -gap * k * .1 - 60 * (1 - a1), a1, 'Layer 2 · Planning network', '#3d4a60');
+      plate(L2, -gap * k - 60 * (1 - a2), a2, 'Layer 3 · Zone connectors', '#8a7433');
+      if (m > .98) { bctx.fillStyle = '#093466'; bctx.font = '20px ' + css('--serif'); bctx.globalAlpha = ease((t - 8500) / 800); bctx.fillText('Merged: the model’s view of the region', bx.x, bx.y + 6); bctx.globalAlpha = 1; }
+    };
+    key([{ c: '#7d8aa0', label: 'Freeways' }, { c: '#9aa5b6', label: 'Arterials' }, { c: '#c3cad5', label: 'Local links' }, { c: C.conn, label: 'Zone connectors' }]);
+  } },
+{ ch: 'data', dur: 12000, title: 'Study area & OD demand',
+  card: `<div class="no"><b>02</b><span>Study area</span></div><h2>A year of connected-vehicle trips across 1,000 OD pairs</h2>
+  <p>Anonymized connected-vehicle data, <b>Aug 2021 – Jul 2022</b>, provided by VDOT. The <b>1,000 most frequently observed weekday OD pairs</b> form the analytical sample; particles flow from origin to destination zone, weighted by trips.</p>
+  <div class="stats"><div><strong id="c1">0</strong><small>trajectories</small></div><div><strong id="c2">0</strong><small>OD pairs</small></div></div>
+  <p class="src">Shaded zones take part in the analytical sample.</p>`,
+  note: 'Top 1,000 weekday OD pairs, zone to zone (TAZ representative points).',
+  draw(S) {
+    const P = projector(D.bounds, mapBox());
+    drawTaz(bctx, P, { active: true });
+    strokePolys(bctx, P, PLAN().filter(o => o.c === 0).map(o => o.p), { lineWidth: 1.2, strokeStyle: '#b4bdca' });
+    const arcs = D.od.map(([ox, oy, dx, dy, n]) => {
+      const a = P([ox, oy]), b = P([dx, dy]), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) * .25, ny = (b[0] - a[0]) * .25;
+      return { n, p: Array.from({ length: 16 }, (_, i) => { const u = i / 15, v = 1 - u; return [v * v * a[0] + 2 * v * u * (mx + nx) + u * u * b[0], v * v * a[1] + 2 * v * u * (my + ny) + u * u * b[1]]; }) };
+    });
+    const draw = reveal(arcs.map(a => ({ n: a.n, p: a.p })), q => q, a => ({ lineWidth: .4 + Math.sqrt(a.n) / 30, strokeStyle: 'rgba(0,91,162,.16)' }), 0, 3000);
+    S.frame = draw;
+    const flow = makeFlow(arcs.map(a => a.p), { n: 1400, speed: 55, color: C.flow, r: 1.7, weights: arcs.map(a => a.n) });
+    S.fx = (t, dt) => { fadeFx(.16); if (t > 1000) flow(fctx, dt); };
+    counter($('c1'), 778551, 2200); counter($('c2'), 1000, 1600);
+    key([{ dot: 1, c: C.flow, label: 'Trips, origin → destination zone' }]);
+  } },
+{ ch: 'data', dur: 12000, title: 'Selected OD paths',
+  card: `<div class="no"><b>03</b><span>Selected OD pairs</span></div><h2>Forty OD pairs for a close look at routes</h2>
+  <p>For route-level comparison, two subsets are drawn: the <b style="color:var(--short)">20 most frequent short-distance</b> OD pairs and the <b style="color:var(--long)">20 most frequent long-distance</b> ones.</p>
+  <p>First their origin and destination zones light up. Then the planning model’s <b>minimum-cost paths</b> flow between them, weighted by the number of observed trips on each OD, with the model’s <b style="color:var(--egress)">egress</b> and <b style="color:var(--access)">access</b> points where each path leaves and enters the zones.</p>
+  <div class="stats"><div><strong>2,929</strong><small>short-distance trips</small></div><div><strong>2,686</strong><small>long-distance trips</small></div></div>`,
+  note: 'Model minimum-cost paths for the 20 short-distance and 20 long-distance OD pairs.',
+  draw(S) {
+    const P = projector(D.bounds, mapBox());
+    drawTaz(bctx, P);
+    strokePolys(bctx, P, PLAN().filter(o => o.c <= 1).map(o => o.p), { lineWidth: .8, strokeStyle: '#ccd3dd' });
+    const byId = new Map(TAZ().map(t => [t.id, t]));
+    const M = lazy('mods', () => D.mods.map(m => ({ ...m, p: dec(m.p) }))), wmax = Math.max(...M.map(m => m.w));
+    const col = m => m.k === 'long' ? C.long : C.short;
+    // 1) highlight the selected O and D zones
+    M.forEach((m, i) => [m.o, m.d].forEach(id => { const z = byId.get(id); if (z) fillRings(bctx, P, z.r, m.k === 'long' ? 'rgba(9,52,102,.22)' : 'rgba(39,165,232,.28)', col(m), 1.2); }));
+    // 2) model paths, width = weight
+    const W8 = m => 1.2 + 6 * Math.sqrt(m.w / wmax);
+    const order = M.slice().sort((a, b) => b.w - a.w);
+    const rv = reveal(order, P, m => ({ strokeStyle: col(m), globalAlpha: .45, lineWidth: W8(m), lineCap: 'round', lineJoin: 'round' }), 2500, 5500);
+    S.frame = rv;
+    // 3) egress / access points of the model paths
+    M.forEach((m, i) => {
+      const dl = 5.8 + i * .04;
+      for (const [pt, c] of [[m.e, C.egress], [m.a, C.access]]) if (pt) { const q = P(pt); el('circle', { cx: q[0], cy: q[1], r: 4.5, fill: c, stroke: '#fff', 'stroke-width': 1.5, class: 'pop', style: `--d:${dl}s` }); }
+    });
+    order.slice(0, 6).forEach((m, i) => { const q = P(m.p[Math.floor(m.p.length / 2)]); const gg = g({ class: 'fi', style: `--d:${6.8 + i * .2}s` }); el('rect', { x: q[0] + 6, y: q[1] - 11, width: 74, height: 20, rx: 6, fill: 'rgba(255,255,255,.92)', stroke: col(m) }, gg); el('text', { x: q[0] + 43, y: q[1] + 3, 'text-anchor': 'middle', 'font-size': 11.5, text: m.w + ' trips', fill: col(m) }, gg); });
+    const fl = makeFlow(M.map(m => m.p.map(P)), { n: 650, speed: 75, color: '#00346c', r: 2, weights: M.map(m => m.w), alpha: .75 });
+    S.fx = (t, dt) => { fadeFx(.2); if (t > 4000) fl(fctx, dt); };
+    key([{ c: C.long, label: 'Long-distance OD: zones & model path' }, { c: C.short, label: 'Short-distance OD: zones & model path' }, { dot: 1, c: C.egress, label: 'Model egress point' }, { dot: 1, c: C.access, label: 'Model access point' }, { c: '#8b94a3', label: 'Path width = trips on the OD' }]);
+  } },
+{ ch: 'data', dur: 14000, title: 'Planning network vs. OSM',
+  card: `<div class="no"><b>04</b><span>Two networks</span></div><h2>OpenStreetMap is dense; the planning network is abstract</h2>
+  <p>Downtown Richmond, side by side, then overlaid. <b style="color:var(--osm)">OpenStreetMap</b> carries every street a vehicle can use; the <b style="color:#3d4a60">planning network</b> keeps the main links and joins each zone through a few <b style="color:var(--conn)">connectors</b>.</p>
+  <div class="stats"><div><strong id="c3">0</strong><small>OSM links in view</small></div><div><strong id="c4">0</strong><small>planning links in view</small></div></div>
+  <p>Trajectories are matched to OSM first, then translated onto the planning network, so observed and modelled routes can be compared link by link.</p>`,
+  note: 'Downtown Richmond. OSM road links vs. and overlaid with RTC planning links and zone boundaries.',
+  draw(S) {
+    const b = D.win, bx = mapBox(30), top = bx.y + 34;
+    const lat0 = (b[1] + b[3]) / 2, asp = (b[2] - b[0]) * Math.cos(lat0 * Math.PI / 180) / (b[3] - b[1]);
+    let pw0 = Math.min((bx.w - 30) / 2, (bx.h - 40) * asp), ph = pw0 / asp;
+    const osm = lazy('osm', () => D.osm.map(dec)), pwn = lazy('pw', () => D.planwin.map(([c, a]) => ({ c, p: dec(a) }))), tw = lazy('tw', () => D.tazwin.map(r => r.map(dec)));
+    const P = projector(b, { x: 0, y: 0, w: pw0, h: ph });
+    const zones = c => { for (const r of tw) fillRings(c, P, r, null, 'rgba(90,100,117,.45)', .8, [4, 3]); };
+    const OS = offscreen(c => { zones(c); strokePolys(c, P, osm, { lineWidth: 1, strokeStyle: 'rgba(224,123,57,.85)' }); }, pw0, ph);
+    const PL = offscreen(c => { zones(c); for (const k of [2, 1, 0]) strokePolys(c, P, pwn.filter(o => o.c === k).map(o => o.p), { lineWidth: k === 0 ? 4 : k === 1 ? 2.8 : 1.8, strokeStyle: 'rgba(61,74,96,.9)', lineCap: 'round' }); strokePolys(c, P, pwn.filter(o => o.c === 3).map(o => o.p), { lineWidth: 2.6, strokeStyle: 'rgba(186,160,86,.95)', lineCap: 'round' }); }, pw0, ph);
+    const cx = bx.x + bx.w / 2, xl = cx - pw0 - 15, xr = cx + 15, xm = cx - pw0 / 2;
+    const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    let pos = { lx: xl, rx: xr };
+    S.frame = t => {
+      const aL = ease(t / 1200), aR = ease((t - 1500) / 1200), m = ease((t - 6000) / 2500);
+      const lx = xl + (xm - xl) * m, rx = xr + (xm - xr) * m;
+      bctx.clearRect(0, 0, W, H);
+      bctx.font = '600 14px ' + css('--sans');
+      const panel = (img, x, a, lab, col, bg) => { if (a <= 0) return; bctx.globalAlpha = a; if (bg) { bctx.fillStyle = '#fff'; bctx.strokeStyle = '#dfe3ea'; bctx.fillRect(x, top, pw0, ph); bctx.strokeRect(x, top, pw0, ph); } bctx.drawImage(img, x, top, pw0, ph); if (lab) { bctx.fillStyle = col; bctx.globalAlpha = a * (1 - m); bctx.fillText(lab, x, top - 10); } bctx.globalAlpha = 1; };
+      panel(OS, lx, aL, 'OpenStreetMap', C.osm, true);
+      panel(PL, rx, aR, 'RTC planning network + connectors', '#3d4a60', m < .5);
+      if (m > .98) { bctx.fillStyle = '#093466'; bctx.globalAlpha = ease((t - 8500) / 700); bctx.fillText('Overlay: planning links sit on a subset of OSM streets', xm, top - 10); bctx.globalAlpha = 1; }
+    };
+    counter($('c3'), D.osm.length, 2000); setTimeout(() => counter($('c4'), D.planwin.length, 2000), reduce() ? 0 : 3500);
+    key([{ c: C.osm, label: 'OpenStreetMap links' }, { c: '#3d4a60', label: 'Planning network links' }, { c: C.conn, label: 'Zone connectors' }, { c: '#8b94a3', label: 'TAZ boundaries (dashed)' }]);
+  } },
+{ ch: 'method', dur: 13000, title: 'Trajectory translation',
+  card: `<div class="no"><b>05</b><span>Translation</span></div><h2>From vehicle traces to planning-network paths</h2>
+  <p><b>1.</b> Each trace is map-matched to OSM to recover a network path. <b>2.</b> The OSM path is translated to the planning network: segmented by zone, projected and abstracted onto planning links. <b>3.</b> The result is a <b>planning-node sequence</b> that can be compared with the model’s path.</p>
+  <p><b>Egress</b> = where the trip leaves the origin zone; <b>access</b> = where it enters the destination zone. A trip uses a connector if it crosses within <b>100 m</b> of it.</p>`,
+  note: 'Schematic of the translation framework (illustrative, not data).',
+  draw(S) {
+    const box = mapBox(30), n = 4, bw = box.w / n, cy = box.y + box.h * .45, hgt = Math.min(box.h * .55, 300);
+    const names = [['Vehicle trace', 'connected-vehicle data'], ['OSM path', 'map matching'], ['Planning path', 'zone-aware translation'], ['Comparison', 'egress / access · similarity']];
+    names.forEach((nm, i) => {
+      const x = box.x + i * bw + bw * .08, w = bw * .84, gg = g({ class: 'fi', style: `--d:${.3 + i * 1.7}s` });
+      el('rect', { x, y: cy - hgt / 2, width: w, height: hgt, rx: 16, fill: '#fff', stroke: '#dfe3ea' }, gg);
+      el('text', { x: x + w / 2, y: cy + hgt / 2 + 26, 'text-anchor': 'middle', 'font-size': 15, text: nm[0], fill: '#093466' }, gg);
+      el('text', { x: x + w / 2, y: cy + hgt / 2 + 45, 'text-anchor': 'middle', 'font-size': 12.5, text: nm[1], fill: '#8b94a3' }, gg);
+      const X = u => x + w * (.1 + .8 * u), Y = v => cy - hgt * .32 + v * hgt * .64;
+      const pts = [[0, .78], [.14, .62], [.28, .66], [.42, .45], [.55, .5], [.7, .3], [.85, .34], [1, .16]];
+      const pd = pts.map((p, j) => (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('');
+      if (i === 0) el('path', { d: pts.map((p, j) => (j ? 'L' : 'M') + (X(p[0]) + (j % 2 ? 5 : -4)).toFixed(1) + ',' + (Y(p[1]) + (j % 3 ? 7 : -6)).toFixed(1)).join(''), fill: 'none', stroke: '#9aa5b6', 'stroke-width': 2.5, 'stroke-dasharray': '1 7', 'stroke-linecap': 'round' }, gg);
+      if (i >= 1) {
+        el('path', { d: `M${X(-.05)},${Y(.88)}L${X(1.05)},${Y(.88)}M${X(.35)},${Y(-.05)}L${X(.35)},${Y(1.05)}M${X(.75)},${Y(-.05)}L${X(.75)},${Y(1.05)}`, stroke: i === 1 ? '#f3b7a3' : '#c3cad5', 'stroke-width': i === 1 ? 1.5 : 2.5 }, gg);
+        el('path', { d: pd, fill: 'none', stroke: i === 1 ? C.osm : C.flow, 'stroke-width': 3.2, 'stroke-linecap': 'round', pathLength: 1, class: 'draw', style: `--d:${.7 + i * 1.7}s` }, gg);
+      }
+      if (i >= 2) {
+        el('rect', { x: X(-.07), y: Y(-.08), width: w * .8 * .3, height: hgt * .64 * 1.16, fill: 'rgba(39,165,232,.06)', stroke: C.access, 'stroke-dasharray': '5 4' }, gg);
+        el('rect', { x: X(.79), y: Y(-.08), width: w * .8 * .3, height: hgt * .64 * 1.16, fill: 'rgba(46,158,91,.06)', stroke: C.good, 'stroke-dasharray': '5 4' }, gg);
+      }
+      if (i === 3) {
+        el('path', { d: `M${X(.02)},${Y(.98)}L${X(.6)},${Y(.98)}L${X(.98)},${Y(.62)}`, fill: 'none', stroke: C.model, 'stroke-width': 2.6, 'stroke-dasharray': '7 5', class: 'fi', style: `--d:${1.6 + i * 1.7}s` }, gg);
+        el('circle', { cx: X(.28), cy: Y(.66), r: 8, fill: 'rgba(224,123,57,.3)', stroke: C.egress, 'stroke-width': 2.2, class: 'pop', style: `--d:${1.2 + i * 1.7}s` }, gg);
+        el('circle', { cx: X(.85), cy: Y(.34), r: 8, fill: 'rgba(39,165,232,.3)', stroke: C.access, 'stroke-width': 2.2, class: 'pop', style: `--d:${1.3 + i * 1.7}s` }, gg);
+        el('path', { d: star(X(.2), Y(.98), 10), fill: C.conn, class: 'pop', style: `--d:${1.5 + i * 1.7}s` }, gg);
+        el('path', { d: star(X(.98), Y(.62), 10), fill: C.conn, class: 'pop', style: `--d:${1.55 + i * 1.7}s` }, gg);
+      }
+      if (i < n - 1) el('path', { d: `M${x + w + bw * .02},${cy}l${bw * .1},0m-7,-6l7,6l-7,6`, stroke: '#8b94a3', 'stroke-width': 2, fill: 'none', class: 'fi', style: `--d:${1.2 + i * 1.7}s` });
+    });
+    key([{ c: C.osm, label: 'OSM-matched path' }, { c: C.flow, label: 'Translated planning path' }, { c: C.model, label: 'Model path (dashed)' }, { dot: 1, c: C.egress, label: 'Observed egress' }, { dot: 1, c: C.access, label: 'Observed access' }]);
+  } },
+{ ch: 'method', dur: 14000, title: 'Translated flows',
+  card: `<div class="no"><b>06</b><span>Translated results</span></div><h2>778,551 trips, now flowing on the planning network</h2>
+  <p>After translation, every trajectory is a path of planning links. Line width shows how many translated trips use each link across the Top 1,000 OD pairs; moving particles are translated trips from the 40 selected OD pairs.</p>
+  <div class="stats"><div><strong id="c5">0</strong><small>planning links used by translated trips</small></div><div><strong>17,519</strong><small>trips on the busiest link</small></div></div>
+  <p class="src">Only translated, network-level paths are shown; no raw GPS points.</p>`,
+  note: 'Translated link volumes (6,000 busiest links, Top 1,000 OD pairs) and translated trips from the 40 selected OD pairs.',
+  draw(S) {
+    const P = projector(D.bounds, mapBox());
+    drawTaz(bctx, P);
+    const F = FLOWS(), vmax = F[F.length - 1].v;
+    S.frame = reveal(F, P, it => ({ lineWidth: .5 + 5.5 * Math.sqrt(it.v / vmax), strokeStyle: `rgba(0,91,162,${.18 + .6 * Math.sqrt(it.v / vmax)})`, lineCap: 'round' }), 200, 4500);
+    const tr = makeFlow(TRIPS().map(p => p.map(P)), { n: 900, speed: 85, color: '#00346c', r: 1.6, alpha: .85 });
+    S.fx = (t, dt) => { fadeFx(.22); if (t > 2500) tr(fctx, dt); };
+    counter($('c5'), 35499, 2400);
+    key([{ c: 'rgba(0,91,162,.75)', label: 'Translated link volume' }, { dot: 1, c: '#00346c', label: 'Translated trips in motion' }]);
+  } },
+{ ch: 'f1', dur: 12000, title: 'The connector assumption',
+  card: `<div class="no"><b>07</b><span>The question</span></div><h2>Where should a trip cross the zone boundary?</h2>
+  <p>The model fixes it: every trip leaves its origin zone at the <b style="color:var(--conn)">egress connector</b> and enters its destination at the <b style="color:var(--conn)">access connector</b>.</p>
+  <p>Translated trips show where vehicles actually cross. The distance between the two is the <b style="color:var(--model)">egress / access deviation</b>.</p>`,
+  note: 'Illustration of the comparison made for every trip.',
+  draw(S) {
+    const box = mapBox(30), s = Math.min(box.w / 900, box.h / 470), ox = box.x + (box.w - 900 * s) / 2, oy = box.y + (box.h - 470 * s) / 2;
+    const T = (x, y) => [ox + x * s, oy + y * s];
+    const hex = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 6 + i * Math.PI / 3; return T(cx + r * Math.cos(a), cy + r * Math.sin(a)); });
+    const poly = (pts, at) => el('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + p.join(',')).join('') + 'Z', ...at });
+    poly(hex(210, 240, 150), { fill: 'rgba(39,165,232,.05)', stroke: C.access, 'stroke-width': 2, 'stroke-dasharray': '8 6', class: 'fi' });
+    poly(hex(690, 240, 150), { fill: 'rgba(46,158,91,.05)', stroke: C.good, 'stroke-width': 2, 'stroke-dasharray': '8 6', class: 'fi' });
+    el('text', { x: T(210, 62)[0], y: T(210, 62)[1], 'text-anchor': 'middle', text: 'Origin zone', 'font-size': 17, class: 'serif fi', fill: C.access });
+    el('text', { x: T(690, 62)[0], y: T(690, 62)[1], 'text-anchor': 'middle', text: 'Destination zone', 'font-size': 17, class: 'serif fi', fill: C.good });
+    const path = [[120, 180], [200, 250], [318, 318], [450, 285], [585, 222], [760, 170]];
+    const d = path.map((p, i) => (i ? 'L' : 'M') + T(...p).join(',')).join('');
+    el('path', { d, fill: 'none', stroke: C.flow, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', pathLength: 1, class: 'draw', style: '--d:.4s;--t:2s' });
+    el('circle', { cx: T(318, 318)[0], cy: T(318, 318)[1], r: 12, fill: 'rgba(224,123,57,.3)', stroke: C.egress, 'stroke-width': 2.5, class: 'pop', style: '--d:2.2s' });
+    el('circle', { cx: T(585, 222)[0], cy: T(585, 222)[1], r: 12, fill: 'rgba(39,165,232,.3)', stroke: C.access, 'stroke-width': 2.5, class: 'pop', style: '--d:2.5s' });
+    const m1 = T(290, 118), m2 = T(770, 370);
+    el('path', { d: `M${T(210, 240).join(',')}L${m1.join(',')}L${T(450, 118).join(',')}L${T(600, 400).join(',')}L${m2.join(',')}L${T(690, 240).join(',')}`, fill: 'none', stroke: C.model, 'stroke-width': 3, 'stroke-dasharray': '9 7', class: 'fi', style: '--d:3.4s' });
+    el('path', { d: star(...m1, 16), fill: C.conn, class: 'pop', style: '--d:3.2s' });
+    el('path', { d: star(...m2, 16), fill: C.conn, class: 'pop', style: '--d:3.3s' });
+    el('path', { d: `M${m1.join(',')}L${T(318, 318).join(',')}`, stroke: C.model, 'stroke-width': 2.5, pathLength: 1, class: 'draw', style: '--d:4.6s' });
+    el('path', { d: `M${m2.join(',')}L${T(585, 222).join(',')}`, stroke: C.model, 'stroke-width': 2.5, pathLength: 1, class: 'draw', style: '--d:4.9s' });
+    el('text', { x: T(312, 205)[0], y: T(312, 205)[1], text: 'egress deviation', fill: C.model, 'font-size': 15, class: 'fi', style: '--d:5.4s' });
+    el('text', { x: T(690, 320)[0], y: T(690, 320)[1], text: 'access deviation', fill: C.model, 'font-size': 15, class: 'fi', style: '--d:5.6s' });
+    const pp = path.map(p => T(...p));
+    const fl = makeFlow([pp], { n: 14, speed: 120, color: '#00346c', r: 3.2 });
+    S.fx = (t, dt) => { fadeFx(.2); if (t > 2400) fl(fctx, dt); };
+    key([{ c: C.flow, label: 'Translated observed path' }, { c: C.model, label: 'Model path via connectors' }, { dot: 1, c: C.conn, label: 'Zone connector' }, { dot: 1, c: C.egress, label: 'Observed egress' }, { dot: 1, c: C.access, label: 'Observed access' }]);
+  } },
+{ ch: 'f1', dur: 13000, title: 'Fewer than one in five',
+  card: `<div class="no"><b>08</b><span>Finding 1</span></div><h2>Fewer than one in five trips use the model’s connectors</h2>
+  <div class="stats"><div><strong style="color:var(--access)">17.1%</strong><small>access crossings within 100 m</small></div><div><strong style="color:var(--egress)">19.7%</strong><small>egress crossings within 100 m</small></div></div>
+  <p>Median deviation is <b>655 m for access</b> and <b>635 m for egress</b>. The mismatch is not driven by outliers: roughly half of all crossings lie more than 600 m from the model connector.</p>`,
+  note: 'Cumulative distribution of deviations from the model connector, Top 1,000 OD pairs.',
+  draw(S) {
+    const m = axisBox(70, 80), w = m.w, h = m.h;
+    const lx = v => m.l + Math.log10(v) / 4.7 * w, ly = v => m.t + h - v * h;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    [0, .25, .5, .75, 1].forEach(v => { el('line', { x1: m.l, x2: m.l + w, y1: ly(v), y2: ly(v) }, gr); el('text', { x: m.l - 10, y: ly(v) + 4, 'text-anchor': 'end', text: v * 100 + '%' }, ax); });
+    [1, 10, 100, 1000, 10000].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: m.t, y2: m.t + h }, gr); el('text', { x: lx(v), y: m.t + h + 22, 'text-anchor': 'middle', text: fmt(v) + ' m' }, ax); });
+    el('text', { x: m.l + w / 2, y: m.t + h + 50, 'text-anchor': 'middle', text: 'Deviation from the model connector (log scale)', 'font-size': 13 }, ax);
+    el('rect', { x: m.l, y: m.t, width: lx(100) - m.l, height: h, fill: 'rgba(186,160,86,.10)', class: 'fi', style: '--d:2.6s' });
+    el('text', { x: lx(100) - 10, y: m.t + 20, 'text-anchor': 'end', text: 'within 100 m = uses the connector', fill: '#8a7433', 'font-size': 13, class: 'fi', style: '--d:2.8s' });
+    const line = (k, c, d) => el('path', { d: D.cdf.grid.map((x, i) => (i ? 'L' : 'M') + lx(x).toFixed(1) + ',' + ly(D.cdf[k][i]).toFixed(1)).join(''), fill: 'none', stroke: c, 'stroke-width': 3.2, pathLength: 1, class: 'draw', style: `--d:${d}s;--t:2.4s` });
+    line('access', C.access, .4); line('egress', C.egress, .8);
+    el('line', { x1: m.l, x2: lx(645), y1: ly(.5), y2: ly(.5), stroke: '#8b94a3', 'stroke-dasharray': '4 4', class: 'fi', style: '--d:3.6s' });
+    el('circle', { cx: lx(645), cy: ly(.5), r: 6, fill: C.model, class: 'pop', style: '--d:3.8s' });
+    el('text', { x: lx(645) + 12, y: ly(.5) + 30, text: 'half of all crossings are > 600 m away', 'font-size': 14, fill: C.model, class: 'fi', style: '--d:4s' });
+    key([{ c: C.access, label: 'Access deviation' }, { c: C.egress, label: 'Egress deviation' }]);
+  } },
+{ ch: 'f1', dur: 13000, title: 'Mismatch by zone',
+  card: `<div class="no"><b>09</b><span>Where it happens</span></div><h2>Mismatch is widespread: urban core and suburbs alike</h2>
+  <p>Each zone is coloured by its <b>mismatch rate</b>, the share of trips crossing its boundary more than 100 m from the model connector: <b>access</b> by destination zone first, then <b>egress</b> by origin zone.</p>
+  <p>Deviation size is <b>not explained by zone size alone</b>: compact central zones can still be off by hundreds of metres.</p>`,
+  note: 'TAZ mismatch rates, Top 1,000 OD pairs. Unshaded zones are not in the analytical sample.',
+  draw(S) {
+    const P = projector(D.bounds, mapBox());
+    drawTaz(bctx, P);
+    const byId = new Map(TAZ().map(t => [t.id, t]));
+    const roles = { a: D.metrics.filter(m => m.role === 'a'), e: D.metrics.filter(m => m.role === 'e') };
+    const bx = mapBox();
+    const lab = el('text', { x: bx.x, y: bx.y + 6, text: 'Access mismatch rate', 'font-size': 20, class: 'serif fi', fill: '#093466' });
+    let k = 0, role = 'a';
+    const paint = upto => { const list = roles[role]; for (; k < upto; k++) { const t = byId.get(list[k].id); if (t) fillRings(bctx, P, t.r, ramp(list[k].rate), '#fff', .6); } };
+    S.frame = t => {
+      if (t >= 6500 && role === 'a') { role = 'e'; k = 0; bctx.clearRect(0, 0, W, H); drawTaz(bctx, P); lab.textContent = 'Egress mismatch rate'; }
+      const t0 = role === 'a' ? 0 : 6500;
+      paint(Math.floor(Math.min(1, (t - t0) / 2600) * roles[role].length));
+    };
+    if (STATIC) { paint(roles.a.length); S.frame = null; }
+    key([{ ramp: 1, label: 'Mismatch rate (> 100 m from connector)' }]);
+  } },
+{ ch: 'f1', dur: 12000, title: 'How far off',
+  card: `<div class="no"><b>10</b><span>Displacement</span></div><h2>Observed crossings sit away from the model’s connectors</h2>
+  <p>Each segment links a <b style="color:var(--conn)">model connector</b> to the <b>median observed boundary crossing</b> of that zone. <b style="color:var(--good)">Green</b> marks zones where the two agree within 100 m.</p>
+  <p>Offsets are shorter in the densely zoned core, but displacement stays common, and the longest offsets occur in <b>peripheral and corridor-oriented</b> areas.</p>`,
+  note: 'Model connector → median observed crossing for each zone and role (aggregated statistic, not individual points).',
+  draw(S) {
+    const P = projector(D.bounds, mapBox());
+    drawTaz(bctx, P, { active: true });
+    strokePolys(bctx, P, PLAN().filter(o => o.c === 0).map(o => o.p), { lineWidth: 1, strokeStyle: '#c3cad5' });
+    const mx = D.metrics.slice().sort((a, b) => a.off - b.off);
+    let k = 0;
+    S.frame = t => {
+      const want = Math.floor(Math.min(1, t / 6000) * mx.length);
+      for (; k < want; k++) {
+        const m = mx[k], a = P(m.m), b = P(m.o);
+        if (m.off < 100) { bctx.fillStyle = C.good; bctx.beginPath(); bctx.arc(a[0], a[1], 2.8, 0, 6.283); bctx.fill(); }
+        else { bctx.strokeStyle = m.role === 'a' ? C.access : C.egress; bctx.lineWidth = 1.8; bctx.lineCap = 'round'; bctx.beginPath(); bctx.moveTo(...a); bctx.lineTo(...b); bctx.stroke(); bctx.fillStyle = C.conn; bctx.beginPath(); bctx.arc(a[0], a[1], 2.2, 0, 6.283); bctx.fill(); }
+      }
+    };
+    key([{ dot: 1, c: C.good, label: 'Within 100 m of connector' }, { c: C.access, label: 'Access offset' }, { c: C.egress, label: 'Egress offset' }, { dot: 1, c: C.conn, label: 'Model connector' }]);
+  } },
+...[0, 1, 2].map(i => {
+  const c = D.cases[i], [o, d] = c.od.split('_');
+  const txt = [
+    `Exits concentrate at one place on the origin zone’s boundary, away from the model’s egress connector. The mismatch is <b>systematic and predictable</b>: relocating the connector would fix most of it.`,
+    `Travellers leave the origin zone through <b>several boundary gateways</b>, none of them the model’s connector. No single connector can represent this access behaviour.`,
+    `For short trips the connector segment is a large share of the route. Observed routes use local streets the model path never touches, so route similarity is <b>essentially zero</b>.`][i];
+  return {
+  ch: 'cases', dur: 15000, title: ['Case: systematic offset', 'Case: dispersed exits', 'Case: short trip'][i],
+  card: `<div class="no"><b>${11 + i}</b><span>${c.k === 'long' ? 'Long-distance' : 'Short-distance'} OD ${o} → ${d}</span></div>
+    <h2>${['One dominant exit, in the wrong place', 'Many exits, one connector', 'A short trip, a different route'][i]}</h2>
+    <p>${txt}</p>
+    <div class="stats"><div><strong>${(c.sim * 100).toFixed(1)}%</strong><small>median route similarity</small></div><div><strong>${(c.useE * 100).toFixed(0)}%</strong><small>egress connector use</small></div><div><strong>${fmt(c.devE)} m</strong><small>median egress deviation</small></div></div>
+    <p class="src">${c.n} translated trips. Blue width = trips per planning link; dashed red = model minimum-cost path.</p>`,
+  note: 'Translated observed link flows vs. the planning model’s minimum-cost path for one OD pair.',
+  draw(S) {
+    const links = lazy('cl' + i, () => c.links.map(([n, a]) => ({ n, p: dec(a) })).sort((a, b) => a.n - b.n)), trips = lazy('ct' + i, () => c.trips.map(dec)), model = lazy('cm' + i, () => dec(c.model));
+    const zo = c.zo.map(dec), zd = c.zd.map(dec);
+    const b = padB(boundsOf([...links.flatMap(l => l.p), ...model, ...zo.flat(), ...zd.flat()]), .06), P = projector(b, mapBox(40));
+    strokePolys(bctx, P, PLAN().filter(q => q.c <= 2).map(q => q.p), { lineWidth: .7, strokeStyle: '#dde2ea' });
+    strokePolys(bctx, P, PLAN().filter(q => q.c === 3).map(q => q.p), { lineWidth: .8, strokeStyle: 'rgba(186,160,86,.35)' });
+    fillRings(bctx, P, zo, 'rgba(39,165,232,.07)', C.access, 1.8, [6, 4]);
+    fillRings(bctx, P, zd, 'rgba(46,158,91,.07)', C.good, 1.8, [6, 4]);
+    const nmax = Math.max(...links.map(l => l.n));
+    S.frame = reveal(links, P, l => ({ lineWidth: 1 + 9 * Math.sqrt(l.n / nmax), strokeStyle: `rgba(0,91,162,${.15 + .55 * Math.sqrt(l.n / nmax)})`, lineCap: 'round', lineJoin: 'round' }), 300, 3800);
+    const mp = model.map(P);
+    el('path', { d: 'M' + mp.map(q => q.map(v => v.toFixed(1)).join(',')).join('L'), fill: 'none', stroke: C.model, 'stroke-width': 3.2, 'stroke-dasharray': '10 7', 'stroke-linecap': 'round', class: 'fi', style: '--d:5s' });
+    const E = P(c.mE), A = P(c.mA);
+    el('path', { d: star(...E, 13), fill: C.conn, stroke: '#fff', 'stroke-width': 1.5, class: 'pop', style: '--d:5.6s' });
+    el('path', { d: star(...A, 13), fill: C.conn, stroke: '#fff', 'stroke-width': 1.5, class: 'pop', style: '--d:5.7s' });
+    const zc = r => { const pts = r.flat().map(P); return [pts.reduce((s, p) => s + p[0], 0) / pts.length, Math.min(...pts.map(p => p[1])) - 10]; };
+    const [zx, zy] = zc(zo), [dx, dy] = zc(zd);
+    el('text', { x: zx, y: zy, 'text-anchor': 'middle', text: 'Origin TAZ ' + o, 'font-size': 13, fill: C.access, class: 'fi', style: '--d:.4s' });
+    el('text', { x: dx, y: dy, 'text-anchor': 'middle', text: 'Destination TAZ ' + d, 'font-size': 13, fill: C.good, class: 'fi', style: '--d:.4s' });
+    const fl = makeFlow(trips.map(p => p.map(P)), { n: 260, speed: 70, color: '#00346c', r: 2.2 }), mf = makeFlow([mp], { n: 24, speed: 70, color: C.model, r: 3 });
+    S.fx = (t, dt) => { fadeFx(.2); if (t > 2000) fl(fctx, dt); if (t > 5600) mf(fctx, dt); };
+    key([{ c: 'rgba(0,91,162,.7)', label: 'Translated observed flow (width = trips)' }, { c: C.model, label: 'Model minimum-cost path' }, { dot: 1, c: C.conn, label: 'Model egress / access connector' }, { c: C.access, label: 'Origin zone' }, { c: C.good, label: 'Destination zone' }]);
+  } }; }),
+{ ch: 'f2', dur: 13000, title: 'Route similarity',
+  card: `<div class="no"><b>14</b><span>Route similarity</span></div><h2>Observed routes rarely match the model’s path</h2>
+  <p><b>Route similarity</b> is the share of a trip’s observed route that the model path also uses. Most trips sit in the lowest bins, especially <b style="color:var(--short)">short-distance</b> trips, compared with <b style="color:var(--long)">long-distance</b> ones.</p>
+  <p>Short trips are the most sensitive to where they enter and leave the network.</p>`,
+  note: 'Distribution of trip-level route similarity: 20 short-distance (2,929 trips) and 20 long-distance (2,686 trips) OD pairs.',
+  draw(S) {
+    const m = axisBox(), w = m.w, h = m.h;
+    const pct = k => { const a = D.simhist[k], s = a.reduce((x, y) => x + y, 0); return a.map(v => v / s); };
+    const sh = pct('short'), lo = pct('long'), ymax = Math.ceil(Math.max(...sh, ...lo) * 10) / 10;
+    const ly = v => m.t + h - v / ymax * h, bw = w / 10;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    for (let v = 0; v <= ymax + 1e-9; v += .1) { el('line', { x1: m.l, x2: m.l + w, y1: ly(v), y2: ly(v) }, gr); el('text', { x: m.l - 10, y: ly(v) + 4, 'text-anchor': 'end', text: Math.round(v * 100) + '%' }, ax); }
+    for (let i = 0; i <= 10; i++) el('text', { x: m.l + i * bw, y: m.t + h + 22, 'text-anchor': 'middle', text: (i / 10).toFixed(1) }, ax);
+    el('text', { x: m.l + w / 2, y: m.t + h + 50, 'text-anchor': 'middle', text: 'Trip-level route similarity (share of observed route on the model path)', 'font-size': 13 }, ax);
+    el('text', { x: m.l - 44, y: m.t - 18, text: 'Share of trips', 'font-size': 13 }, ax);
+    sh.forEach((v, i) => el('rect', { x: m.l + i * bw + bw * .1, y: ly(v), width: bw * .38, height: m.t + h - ly(v), rx: 3, fill: C.short, class: 'grow', style: `--d:${.3 + i * .12}s` }));
+    lo.forEach((v, i) => el('rect', { x: m.l + i * bw + bw * .52, y: ly(v), width: bw * .38, height: m.t + h - ly(v), rx: 3, fill: C.long, class: 'grow', style: `--d:${1.8 + i * .12}s` }));
+    key([{ c: C.short, label: 'Short-distance trips' }, { c: C.long, label: 'Long-distance trips' }]);
+  } },
+{ ch: 'f2', dur: 12000, title: 'Connector use and similarity',
+  card: `<div class="no"><b>15</b><span>Connector use</span></div><h2>Match the connector, match the route</h2>
+  <p>Trips that use the model-specified connectors agree far better with the model path. Median similarity climbs from <b>0.00 → 0.50 → 0.90</b> for short trips and <b>0.32 → 0.79 → 0.90</b> for long trips as neither, one, then both endpoints match.</p>
+  <p>The connector, not the route in between, drives much of the disagreement.</p>`,
+  note: 'Median trip-level route similarity by number of endpoints that use the model connector.',
+  draw(S) {
+    const m = axisBox(60, 100), w = m.w, h = m.h;
+    const G = [['Short-distance trips', [0, .5, .9], C.short], ['Long-distance trips', [.32, .79, .90], C.long]];
+    const ly = v => m.t + h - v * h, gw = w / 2;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    [0, .25, .5, .75, 1].forEach(v => { el('line', { x1: m.l, x2: m.l + w, y1: ly(v), y2: ly(v) }, gr); el('text', { x: m.l - 10, y: ly(v) + 4, 'text-anchor': 'end', text: v.toFixed(2) }, ax); });
+    G.forEach(([nm, vals, col], gi) => {
+      const x0 = m.l + gi * gw, bw = gw / 4.4;
+      el('text', { x: x0 + gw / 2, y: m.t + h + 58, 'text-anchor': 'middle', text: nm, 'font-size': 16, class: 'serif fi', fill: col, style: `--d:${gi * 1.4}s` });
+      vals.forEach((v, j) => {
+        const x = x0 + bw * (.6 + j * 1.15), dl = .3 + gi * 1.4 + j * .35, hv = Math.max(v, .006);
+        el('rect', { x, y: ly(hv), width: bw * .95, height: hv * h, rx: 4, fill: col, 'fill-opacity': [.35, .65, 1][j], class: 'grow', style: `--d:${dl}s` });
+        el('text', { x: x + bw * .47, y: ly(v) - 10, 'text-anchor': 'middle', text: v.toFixed(2), 'font-size': 16, fill: '#093466', class: 'fi', style: `--d:${dl + .6}s` });
+        el('text', { x: x + bw * .47, y: m.t + h + 22, 'text-anchor': 'middle', text: ['Neither end', 'One end', 'Both ends'][j], 'font-size': 12.5, fill: '#5a6475', class: 'fi', style: `--d:${dl}s` });
+      });
+    });
+    key([]);
+  } },
+{ ch: 'f2', dur: 14000, title: 'Endpoint control',
+  card: `<div class="no"><b>16</b><span>Finding 2</span></div><h2>Give the model the observed endpoints, and the routes agree</h2>
+  <p>Re-route the planning model <b>from each trip’s observed egress node to its observed access node</b>, everything else unchanged.</p>
+  <div class="stats"><div><strong><span style="color:var(--model)">0.200</span> → <span style="color:var(--flow)">0.963</span></strong><small>median route similarity, all trips</small></div></div>
+  <p>The gain is largest when <b>neither connector</b> is used (0.054 → 0.938). Much of the disagreement comes from <b>connector-defined boundary conditions</b>, not within-network routing.</p>`,
+  note: 'Median route similarity: original minimum-cost path vs. endpoint-controlled path.',
+  draw(S) {
+    const m = axisBox(50, 90, 170), w = m.w - 20, h = m.h;
+    const rows = [['Neither connector', .054, .938], ['Exactly one', .5, 1], ['Both connectors', .75, 1], ['All trips', .2, .963]];
+    const lx = v => m.l + v * w, ry = i => m.t + h * (i + .5) / rows.length;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    [0, .2, .4, .6, .8, 1].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: m.t, y2: m.t + h }, gr); el('text', { x: lx(v), y: m.t + h + 24, 'text-anchor': 'middle', text: v.toFixed(1) }, ax); });
+    el('text', { x: m.l + w / 2, y: m.t + h + 52, 'text-anchor': 'middle', text: 'Median route similarity', 'font-size': 13 }, ax);
+    el('rect', { x: m.l - 160, y: ry(3) - h / 8 + 8, width: w + 190, height: h / 4 - 16, rx: 12, fill: 'rgba(186,160,86,.10)', class: 'fi', style: '--d:5.6s' });
+    rows.forEach(([lab, a, b], i) => {
+      const y = ry(i), dl = .4 + i * 1.3;
+      el('text', { x: m.l - 24, y: y + 5, 'text-anchor': 'end', text: lab, 'font-size': 16, 'font-weight': i === 3 ? 700 : 400, fill: '#093466', class: 'fi', style: `--d:${dl}s` });
+      el('path', { d: `M${lx(a)},${y}L${lx(b)},${y}`, stroke: '#c3cad5', 'stroke-width': 6, 'stroke-linecap': 'round', pathLength: 1, class: 'draw', style: `--d:${dl + .3}s;--t:1s` });
+      el('circle', { cx: lx(a), cy: y, r: 10, fill: C.model, class: 'pop', style: `--d:${dl}s` });
+      el('circle', { cx: lx(b), cy: y, r: 10, fill: C.flow, class: 'pop', style: `--d:${dl + 1.2}s` });
+      el('text', { x: lx(a), y: y + 32, 'text-anchor': 'middle', text: a.toFixed(3), 'font-size': 14, fill: C.model, class: 'fi', style: `--d:${dl}s` });
+      el('text', { x: lx(b), y: y + 32, 'text-anchor': 'middle', text: b.toFixed(3), 'font-size': 14, fill: C.flow, class: 'fi', style: `--d:${dl + 1.2}s` });
+    });
+    key([{ dot: 1, c: C.model, label: 'Original minimum-cost path' }, { dot: 1, c: C.flow, label: 'Endpoint-controlled path' }]);
+  } },
+{ ch: 'end', dur: 22000, title: 'Implications',
+  card: `<div class="no"><b>17</b><span>Implications</span></div><h2>Zone connectors are not a neutral simplification</h2>
+  <p><b>Model validation:</b> check connector assumptions before interpreting route-level disagreement.</p>
+  <p><b>Network refinement:</b> use observed boundary crossings to find and prioritise problematic connectors; relocate where the offset is systematic.</p>
+  <p><b>Planning practice:</b> represent multiple gateways where access behaviour is heterogeneous.</p>
+  <p class="src">Trajectory data adds a diagnostic layer to count- and OD-based validation; it does not replace it.</p>`,
+  note: 'Ruohan Li, Adriana Valentina Farias, Shanjiang Zhu, Chenfeng Xiong · Villanova University · George Mason University · with VDOT.',
+  draw(S) {
+    const P = projector(D.bounds, mapBox());
+    drawTaz(bctx, P);
+    const F = FLOWS(), vmax = F[F.length - 1].v;
+    for (const it of F) { const r = Math.sqrt(it.v / vmax); bctx.lineWidth = .5 + 4 * r; bctx.strokeStyle = `rgba(0,91,162,${.08 + .3 * r})`; bctx.beginPath(); it.p.forEach((q, i) => { const a = P(q); i ? bctx.lineTo(...a) : bctx.moveTo(...a); }); bctx.stroke(); }
+    const tr = makeFlow(TRIPS().map(p => p.map(P)), { n: 500, speed: 70, color: '#00346c', r: 1.5, alpha: .6 });
+    S.fx = (t, dt) => { fadeFx(.22); tr(fctx, dt); };
+    const bx = mapBox(), cx = bx.x + bx.w / 2, fs = Math.min(bx.w / 19, 38), cy = bx.y + fs * 1.7;
+    const o = $('outro'); o.style.left = (bx.x + 10) + 'px'; o.style.width = (bx.w - 20) + 'px'; o.style.top = (bx.y + 10) + 'px';
+    showOutro();
+    key([]);
+  } }
+];
+
+const TOTAL = SC.reduce((s, x) => s + x.dur, 0);
+const startOf = i => SC.slice(0, i).reduce((s, x) => s + x.dur, 0);
+const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let cur = 0, playing = !reduce(), sceneT = 0, last = 0, S = {};
+const rail = $('rail'), tl = $('tl');
+CH.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.ch = c.id; b.innerHTML = `<span class="n">${i + 1}</span>${c.name}`; b.onclick = () => go(SC.findIndex(s => s.ch === c.id)); rail.appendChild(b); });
+SC.forEach((s, i) => { const sp = document.createElement('span'); sp.style.flex = s.dur; sp.title = `${i + 1}. ${s.title}`; sp.innerHTML = '<i></i>'; sp.onclick = () => go(i); tl.appendChild(sp); });
+
+const showOutro = () => $('outro').classList.add('on');
+function render() {
+  resize(); $('outro').classList.remove('on');
+  bctx.clearRect(0, 0, W, H); fctx.clearRect(0, 0, W, H);
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  S = {}; SC[cur].draw(S);
+  if (reduce()) { const tq = location.search.match(/[?&]t=(\d+)/); if (S.frame) S.frame(tq ? +tq[1] : SC[cur].dur); if (S.fx) for (let k = 0; k < 40; k++) S.fx(9000 + k * 60, 60); }
+}
+function go(i) {
+  cur = (i + SC.length) % SC.length; sceneT = 0;
+  const s = SC[cur];
+  $('card').innerHTML = s.card; $('note').textContent = s.note;
+  [...rail.children].forEach(b => b.classList.toggle('on', b.dataset.ch === s.ch));
+  [...tl.children].forEach((sp, j) => { sp.classList.toggle('done', j < cur); sp.querySelector('i').style.width = j < cur ? '100%' : '0'; });
+  const on = rail.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  render();
+  $('clock').textContent = mmss(startOf(cur)) + ' / ' + mmss(TOTAL);
+  history.replaceState(null, '', location.pathname + location.search + '#' + (cur + 1));
+}
+function loop(now) {
+  const dt = Math.min(64, now - (last || now)); last = now;
+  if (!reduce()) {
+    if (playing) sceneT += dt;
+    if (S.frame) S.frame(sceneT);
+    if (S.fx) S.fx(sceneT, playing ? dt : 0);
+    if (playing) {
+      const s = SC[cur];
+      tl.children[cur].querySelector('i').style.width = Math.min(100, sceneT / s.dur * 100) + '%';
+      $('clock').textContent = mmss(startOf(cur) + Math.min(sceneT, s.dur)) + ' / ' + mmss(TOTAL);
+      if (sceneT >= s.dur) { if (cur < SC.length - 1) go(cur + 1); else setPlaying(false); }
+    }
+  }
+  requestAnimationFrame(loop);
+}
+function setPlaying(p) {
+  if (p && cur === SC.length - 1 && sceneT >= SC[cur].dur) go(0);
+  playing = p;
+  $('play').setAttribute('aria-label', p ? 'Pause' : 'Play');
+  $('playicon').setAttribute('d', p ? 'M4 3h3v10H4zM9 3h3v10H9z' : 'M5 3v10l7-5z');
+  $('app').classList.toggle('paused', !p);
+}
+$('play').onclick = () => setPlaying(!playing);
+$('next').onclick = () => go(cur + 1);
+$('prev').onclick = () => go(cur - 1);
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'ArrowRight') go(cur + 1);
+  else if (e.key === 'ArrowLeft') go(cur - 1);
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'f' || e.key === 'F') $('full').click();
+});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { sceneT = 0; render(); }, 200); });
+
+const h0 = parseInt((location.hash.match(/\d+/) || [1])[0], 10);
+go(Math.min(Math.max(h0, 1), SC.length) - 1);
+setPlaying(playing);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
