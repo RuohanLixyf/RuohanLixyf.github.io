@@ -335,13 +335,14 @@ function stackScene(S, c, dn, o) {
   const [netC, nx] = mk(); nx.strokeStyle = '#d9d3c4'; nx.lineWidth = .6; nx.beginPath(); for (const p of d.net) p.forEach((q, i) => { const a = P(q); i ? nx.lineTo(...a) : nx.moveTo(...a); }); nx.stroke();
   const [topC, tx] = mk(), [botC, bx] = mk();
   const px = d.links.map(l => ({ p: l.p.map(P), v: l.v })), vmax = Math.max(...px.map(l => Math.max(...l.v)));
-  const A = dn.a, cells = []; for (let i = 0; i < A.length; i += 6) { const X = dn.o[0] + A[i] * dn.c[0], Y = dn.o[1] + A[i + 1] * dn.c[1], p1 = P([X, Y + dn.c[1]]), p2 = P([X + dn.c[0], Y]); cells.push({ x: p1[0], y: p1[1], w: p2[0] - p1[0] + .4, h: p2[1] - p1[1] + .4, n: [A[i + 2], A[i + 3], A[i + 4], A[i + 5]] }); }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, DOTS = 14;
+  const A = dn.a, cells = []; for (let i = 0; i < A.length; i += 6) { const X = dn.o[0] + A[i] * dn.c[0], Y = dn.o[1] + A[i + 1] * dn.c[1], p1 = P([X, Y + dn.c[1]]), p2 = P([X + dn.c[0], Y]); cells.push({ x: p1[0], y: p1[1], w: p2[0] - p1[0], h: p2[1] - p1[1], n: [A[i + 2], A[i + 3], A[i + 4], A[i + 5]], r: Array.from({ length: DOTS }, () => [rnd(), rnd()]) }); }
   const nmax = Math.log1p(Math.max(...cells.map(q => q.n[0])));
   const ramp = u => `rgba(${Math.round(196 - 187 * u)},${Math.round(206 - 154 * u)},${Math.round(222 - 120 * u)},${(.25 + .75 * u).toFixed(3)})`;
   const shape = y => { const p = [[x0, y], [x0 + MW, y], [x0 + MW - sk * MH, y + ph], [x0 - sk * MH, y + ph]]; return p; };
   // labels
   const L1 = el('text', { x: b.x + b.w - lblW + 10, y: planes[0].y + ph * .45, 'font-size': 15, class: 'serif', fill: C.navy, text: '' });
-  const L1s = el('text', { x: b.x + b.w - lblW + 10, y: planes[0].y + ph * .45 + 20, 'font-size': 12, fill: '#5a6475', text: 'observation density (cells)' });
+  const L1s = el('text', { x: b.x + b.w - lblW + 10, y: planes[0].y + ph * .45 + 20, 'font-size': 12, fill: '#5a6475', text: 'observation density · dots scale with count' });
   const L2 = el('text', { x: b.x + b.w - lblW + 10, y: planes[1].y + ph * .45, 'font-size': 15, class: 'serif', fill: C.navy, text: 'Map-matched volumes' });
   const L2s = el('text', { x: b.x + b.w - lblW + 10, y: planes[1].y + ph * .45 + 20, 'font-size': 12, fill: '#5a6475', text: '' });
   if (cp) [L1, L1s, L2, L2s].forEach(e => e.setAttribute('display', 'none'));
@@ -352,7 +353,11 @@ function stackScene(S, c, dn, o) {
     const ia = o.states[a].i, ib = o.states[bb].i, da = o.dmap[ia], db = o.dmap[ib];
     // top: density
     tx.clearRect(0, 0, MW, MH);
-    for (const q of cells) { const va = da < 0 ? 0 : q.n[da], vb = db < 0 ? 0 : q.n[db], v = va + (vb - va) * f; if (v <= 0) continue; tx.fillStyle = ramp(Math.log1p(v) / nmax); tx.fillRect(q.x, q.y, q.w, q.h); }
+    tx.fillStyle = C.navy;
+    for (const q of cells) { const va = da < 0 ? 0 : q.n[da], vb = db < 0 ? 0 : q.n[db], v = va + (vb - va) * f; if (v <= 0) continue;
+      const u = Math.log1p(v) / nmax, k = Math.max(1, Math.round(DOTS * u * u)); tx.globalAlpha = .18 + .5 * u;
+      for (let j = 0; j < k; j++) { const r = q.r[j]; tx.fillRect(q.x + r[0] * q.w, q.y + r[1] * q.h, 1.1, 1.1); } }
+    tx.globalAlpha = 1;
     // bottom: links
     bx.clearRect(0, 0, MW, MH); bx.drawImage(netC, 0, 0, MW, MH); bx.lineCap = 'round';
     for (const l of px) { const v = l.v[ia] + (l.v[ib] - l.v[ia]) * f; if (v <= 0) continue; const r = l.v[0], dv = v - r, st = o.states[f > .5 ? bb : a];
