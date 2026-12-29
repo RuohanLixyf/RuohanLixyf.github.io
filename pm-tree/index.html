@@ -589,17 +589,20 @@ const SC = [
   draw(S) {
     const b = mapBox(40);
     const MF = [['HMM-based', C.blue, ['HMM', 'FMM', 'STMATCH', 'MM2-HMM']], ['MDP-based', C.gold, ['MM2-MDP', 'MM2-MDP + prep.']], ['Deep learning', C.orange, ['DiffMM', 'DeepMM']]];
-    const y0 = b.y + Math.max(60, b.h * .3);
-    el('text', { x: b.x, y: y0 - 14, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Map-matching models', style: '--d:.2s' });
-    let x = b.x;
+    const cp = compact(), colW = Math.min(240, (b.w - 40) / 3), gx = (b.w - colW * 3) / 2.5, bh = cp ? 30 : 46, gy = cp ? 6 : 10, y0 = b.y + (cp ? 30 : 60);
+    el('text', { x: b.x, y: y0 - 20, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Map-matching models', style: '--d:.2s' });
     MF.forEach(([fam, col, ms], k) => {
-      const w = (b.w - 28) * ms.length / 8, gg = g({ class: 'fi', style: `--d:${.5 + k * .7}s` });
-      el('rect', { x, y: y0, width: w, height: 40, rx: 8, fill: col }, gg);
-      el('text', { x: x + 12, y: y0 + 26, 'font-size': 15, 'font-weight': 700, fill: '#fff', text: fam }, gg);
-      ms.forEach((mm, j) => { const bw = w / ms.length; el('rect', { x: x + j * bw + 2, y: y0 + 50, width: bw - 4, height: 52, rx: 8, fill: '#fff', stroke: col, 'stroke-width': 1.5 }, gg); el('text', { x: x + j * bw + bw / 2, y: y0 + 81, 'text-anchor': 'middle', 'font-size': 14, fill: C.navy, text: mm }, gg); });
-      x += w + 14;
+      const x = b.x + k * (colW + gx);
+      const gh = g({ class: 'fi', style: `--d:${.4 + k * .5}s` });
+      el('rect', { x, y: y0, width: colW, height: bh, rx: 8, fill: col }, gh);
+      el('text', { x: x + colW / 2, y: y0 + bh / 2 + 5, 'text-anchor': 'middle', 'font-size': cp ? 12 : 15, 'font-weight': 700, fill: '#fff', text: fam }, gh);
+      ms.forEach((mm, j) => { const y = y0 + bh + 14 + j * (bh + gy), gm = g({ class: 'pop', style: `--d:${.7 + k * .5 + j * .18}s` });
+        el('line', { x1: x + 14, x2: x + 14, y1: y - 14 + (j ? -gy : 0), y2: y + bh / 2, stroke: col, 'stroke-width': 2, opacity: .5 }, gm);
+        el('line', { x1: x + 14, x2: x + 28, y1: y + bh / 2, y2: y + bh / 2, stroke: col, 'stroke-width': 2, opacity: .5 }, gm);
+        el('rect', { x: x + 28, y, width: colW - 28, height: bh, rx: 8, fill: '#fff', stroke: col, 'stroke-width': 1.5 }, gm);
+        el('text', { x: x + 28 + (colW - 28) / 2, y: y + bh / 2 + 5, 'text-anchor': 'middle', 'font-size': cp ? 11 : 14, fill: C.navy, text: mm }, gm); });
     });
-    el('text', { x: b.x, y: y0 + 140, 'font-size': 13.5, fill: '#5a6475', class: 'fi', style: '--d:2.8s', text: 'Selection baselines at the same point budget: random, fixed-time, fixed-distance, Douglas–Peucker, flat accuracy-priority.' });
+    el('text', { x: b.x, y: y0 + bh + 14 + 4 * (bh + gy) + 30, 'font-size': cp ? 10 : 13.5, fill: '#5a6475', class: 'fi', style: '--d:2.8s', text: 'Selection baselines at the same point budget: random, fixed-time, fixed-distance, Douglas–Peucker, flat accuracy-priority.' });
     key([]);
   } },
 { ch: 'psl', dur: 14000, title: 'Performance-Sufficient Layer',
