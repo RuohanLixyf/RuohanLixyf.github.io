@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PM-Tree | How much of a trajectory is needed?</title>
+<meta name="description" content="An animated research story: PM-Tree organizes trajectory observations into a priority-guided, multi-resolution hierarchy, so a task can use only the depth it needs.">
+<style>
+:root {
+  --bg: #f8f5ee; --paper: #ffffff; --ink: #093466; --muted: #5a6475; --faint: #8b94a3; --line: #e4ddcc; --soft: #f1ece0;
+  --navy: #093466; --blue: #005ba2; --sky: #27a5e8; --red: #b02222; --gold: #baa056; --orange: #e07b39; --green: #2e9e5b;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+body { overflow: hidden; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; border-radius: 4px; }
+.app { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100vh; }
+.top { display: flex; align-items: center; gap: 1.2rem; padding: .7rem 1.4rem; background: var(--paper); border-bottom: 1px solid var(--line); }
+.mark { width: 40px; height: 40px; flex: none; display: block; }
+.mark img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.ttl { min-width: 0; }
+.ttl h1 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.22rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl p { margin: .1rem 0 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top nav.logos { margin-left: auto; display: flex; align-items: center; flex: none; }
+.top nav.logos img { height: 46px; width: auto; display: block; }
+.rail { display: flex; gap: .4rem; padding: .55rem 1.4rem; background: var(--paper); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.rail button { flex: none; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: .3rem .7rem; font-size: 12.5px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: .45rem; }
+.rail button .n { font-variant-numeric: tabular-nums; font-size: 11px; color: var(--faint); }
+.rail button:hover { background: var(--soft); }
+.rail button.on { background: var(--ink); color: #fff; }
+.rail button.on .n { color: #c8cfdb; }
+.stage { position: relative; min-height: 0; overflow: hidden; background: var(--bg); }
+.stage::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 1px 1px, #e6dfcd 1px, transparent 1.3px) 0 0 / 24px 24px; opacity: .8; }
+canvas, #svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.card { position: absolute; left: 1.4rem; top: 1.4rem; width: min(25rem, calc(100% - 2.8rem)); max-height: calc(100% - 2.8rem); overflow-y: auto; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(9,52,102,.08); padding: 1.25rem 1.35rem 1.2rem; display: flex; flex-direction: column; gap: .65rem; }
+.card .no { display: flex; align-items: baseline; gap: .6rem; }
+.card .no b { font-family: var(--serif); font-weight: 400; font-size: 2.1rem; line-height: 1; color: var(--blue); font-variant-numeric: tabular-nums; }
+.card .no span { font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.card h2 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 1.42rem; line-height: 1.22; }
+.card p { margin: 0; font-size: 14.5px; line-height: 1.55; color: #364153; }
+.card p b { color: var(--ink); }
+.card .src { font-size: 12px; color: var(--faint); }
+.card .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: .5rem; }
+.card .stats div { background: var(--soft); border-radius: 10px; padding: .55rem .65rem; display: flex; flex-direction: column; }
+.card .stats strong { font-family: var(--serif); font-weight: 400; font-size: 1.55rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.card .stats small { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.card > * { animation: up .55s cubic-bezier(.2,.8,.2,1) both; }
+.card > *:nth-child(2) { animation-delay: .07s; } .card > *:nth-child(3) { animation-delay: .14s; } .card > *:nth-child(4) { animation-delay: .21s; } .card > *:nth-child(5) { animation-delay: .28s; }
+@keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.key { position: absolute; right: 1.4rem; top: 1.4rem; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .8rem; font-size: 12.5px; color: #364153; display: flex; flex-direction: column; gap: .35rem; box-shadow: 0 6px 18px rgba(9,52,102,.06); }
+.key:empty { display: none; }
+.key .k { display: flex; align-items: center; gap: .5rem; }
+.key .ln { width: 18px; height: 4px; border-radius: 2px; flex: none; }
+.key .dt { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.note { position: absolute; right: 1.4rem; bottom: .9rem; max-width: 46rem; text-align: right; font-size: 12px; color: var(--faint); pointer-events: none; }
+.bar { display: flex; align-items: center; gap: .9rem; padding: .7rem 1.4rem; background: var(--paper); border-top: 1px solid var(--line); }
+.bar .btn { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; display: grid; place-items: center; flex: none; }
+.bar .btn:hover { background: var(--soft); }
+.bar .btn.main { background: var(--ink); border-color: var(--ink); width: 44px; height: 44px; border-radius: 50%; }
+.bar .btn.main svg { fill: #fff; }
+.bar svg { width: 14px; height: 14px; fill: var(--ink); }
+.tl { flex: 1; display: flex; gap: 3px; height: 30px; align-items: center; cursor: pointer; min-width: 0; }
+.tl span { position: relative; height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; }
+.tl span i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--blue); }
+.tl span.done i { width: 100%; background: #a9c6e0; }
+.tl span:hover { background: #e8e0cc; }
+.clock { font-variant-numeric: tabular-nums; font-size: 12.5px; color: var(--muted); flex: none; min-width: 6.5rem; text-align: right; }
+.hint { font-size: 11px; color: var(--faint); flex: none; }
+#svg text { font-family: var(--sans); } #svg text:not([fill]) { fill: #364153; }
+#svg .serif { font-family: var(--serif); }
+.axis line { stroke: #cfc7b3; } .axis text { font-size: 12px; fill: var(--muted); }
+.grid line { stroke: #ebe5d6; }
+.fi { opacity: 0; animation: fi .6s ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes fi { to { opacity: 1; } }
+.pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .45s cubic-bezier(.2,.8,.2,1.3) forwards; animation-delay: var(--d, 0s); }
+@keyframes pop { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--t, 1.4s) cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.grow { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); animation: grow .9s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes grow { to { transform: none; } }
+.growx { transform-box: fill-box; transform-origin: left; transform: scaleX(0); animation: growx .9s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: var(--d, 0s); }
+@keyframes growx { to { transform: none; } }
+.paused #svg *, .paused .card > * { animation-play-state: paused !important; }
+html.static .fi, html.static .pop, html.static .draw, html.static .grow, html.static .growx, html.static .card > * { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .fi, .pop, .draw, .grow, .growx, .card > * { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } }
+.outro { position: absolute; display: none; flex-direction: column; gap: .8rem; align-items: center; }
+.outro.on { display: flex; }
+.outro .quote { text-align: center; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 18px; padding: .8rem 2rem; font-family: var(--serif); font-size: clamp(1.4rem, 2.6vw, 2.3rem); line-height: 1.2; display: flex; flex-direction: column; animation: up .7s both; }
+.outro .quote em { font-style: normal; color: var(--blue); }
+.outro .who { display: flex; gap: 1.2rem; align-items: center; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.3rem; max-width: 36rem; box-shadow: 0 8px 22px rgba(9,52,102,.07); opacity: 0; animation: up .6s 2.5s forwards; }
+.outro .who img { height: 5rem; width: auto; flex: none; }
+.outro .who div { display: flex; flex-direction: column; gap: .3rem; }
+.outro .nm { font-weight: 600; font-size: 14px; }
+.outro .sub { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.outro p { margin: 0; max-width: 36rem; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.5; background: rgba(255,255,255,.9); border-radius: 10px; padding: .5rem .75rem; opacity: 0; animation: up .6s 3.2s forwards; }
+html.static .outro .who, html.static .outro p, html.static .outro .quote { animation: none; opacity: 1; }
+/* phones: force landscape + compact layout (desktop untouched) */
+@media (max-width: 900px) and (orientation: portrait) {
+  html, body { overflow: hidden; }
+  .app { position: fixed; top: 0; left: 100vw; width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; left: 100dvw; transform-origin: top left; transform: rotate(90deg); }
+}
+html.compact .top { padding: .3rem 2.2rem .3rem .8rem; gap: .6rem; }
+html.compact .ttl { flex: 1 1 auto; }
+html.compact .mark { width: 28px; height: 28px; }
+html.compact .ttl h1 { font-size: .9rem; }
+html.compact .ttl p, html.compact .hint, html.compact .key, html.compact .note, html.compact .clock { display: none; }
+html.compact .top nav.logos img { height: 28px; }
+html.compact .rail { padding: .2rem .8rem; } html.compact .rail button { padding: .15rem .5rem; font-size: 11px; }
+html.compact .card { left: .6rem; top: .6rem; width: 15rem; max-height: calc(100% - 1.2rem); padding: .7rem .8rem; gap: .4rem; border-radius: 12px; }
+html.compact .card .no b { font-size: 1.3rem; } html.compact .card h2 { font-size: 1rem; }
+html.compact .card p { font-size: 11.5px; line-height: 1.4; }
+html.compact .card .stats { grid-template-columns: repeat(3, 1fr); gap: .3rem; } html.compact .card .stats div { padding: .3rem .4rem; }
+html.compact .card .stats strong { font-size: 1.05rem; } html.compact .card .stats small { font-size: 10px; }
+html.compact .bar { padding: .3rem .8rem; gap: .5rem; } html.compact .bar .btn { width: 28px; height: 28px; } html.compact .bar .btn.main { width: 32px; height: 32px; }
+html.compact .outro { gap: .4rem; } html.compact .outro .who { padding: .5rem .7rem; } html.compact .outro .who img { height: 2.6rem; }
+html.compact .outro .nm { font-size: 11px; } html.compact .outro .sub, html.compact .outro p { font-size: 10px; } html.compact .outro .quote { font-size: 1.1rem; padding: .4rem 1rem; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="mark" href="/novamatch/" title="NovaMatch"><img src="img/novamatch.png" alt="NovaMatch"></a>
+    <div class="ttl">
+      <h1>How Much of a Trajectory Is Needed? PM-Tree</h1>
+      <p>Priority-guided hierarchical trajectory representation · Li, Wu &amp; Xiong</p>
+    </div>
+    <nav class="logos"><img src="img/villanova.png" alt="Villanova University"></nav>
+  </header>
+  <div class="rail" id="rail" role="group" aria-label="Chapters"></div>
+  <main class="stage" id="stage">
+    <canvas id="base" aria-hidden="true"></canvas>
+    <canvas id="fx" aria-hidden="true"></canvas>
+    <svg id="svg" aria-hidden="true"></svg>
+    <div class="key" id="key"></div>
+    <div class="note" id="note"></div>
+    <div class="outro" id="outro">
+      <div class="quote"><span>Select the trajectory depth your task needs,</span><em>not every point you collected.</em></div>
+      <div class="who"><img src="img/novamatch.png" alt="NovaMatch"><img src="img/villanova.png" alt="Villanova University"><div><span class="nm">NovaMatch · Villanova University</span><span class="sub">Department of Civil and Environmental Engineering · NovaMobility Lab<br>Ruohan Li, Xin (Bruce) Wu, Chenfeng Xiong</span></div></div>
+      <p>To be presented at the TRB 2027 Annual Meeting (poster TRBAM-27-04953). The trajectory shown in the map scenes is simulated LBS data.</p>
+    </div>
+    <article class="card" id="card" aria-live="polite"></article>
+  </main>
+  <footer class="bar">
+    <button type="button" class="btn" id="prev" aria-label="Previous scene" title="Previous (←)"><svg viewBox="0 0 16 16"><path d="M11 3v10L4 8z"/></svg></button>
+    <button type="button" class="btn main" id="play" aria-label="Pause" title="Play / pause (space)"><svg viewBox="0 0 16 16"><path id="playicon" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
+    <button type="button" class="btn" id="next" aria-label="Next scene" title="Next (→)"><svg viewBox="0 0 16 16"><path d="M5 3v10l7-5z"/></svg></button>
+    <div class="tl" id="tl" role="group" aria-label="Timeline"></div>
+    <span class="clock" id="clock">0:00 / 0:00</span>
+    <button type="button" class="btn" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 16 16"><path d="M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z"/></svg></button>
+    <span class="hint">Space · ← → · F</span>
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script src="city.js"></script>
+<script>
+(() => {
+'use strict';
+const D = window.PM_DATA;
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const svg = $('svg'), base = $('base'), fx = $('fx'), bctx = base.getContext('2d'), fctx = fx.getContext('2d');
+const STATIC = /[?&]static\b/.test(location.search);
+if (STATIC) document.documentElement.classList.add('static');
+const reduce = () => STATIC || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const C = { navy: '#093466', blue: '#005ba2', sky: '#27a5e8', red: '#b02222', gold: '#baa056', orange: '#e07b39', green: '#2e9e5b', grey: '#9aa5b6' };
+const LAYER = [C.red, C.orange, C.blue, '#8b94a3', '#b9c1cd'];
+
+let W = 0, H = 0, DPR = 1;
+const compact = () => document.documentElement.classList.contains('compact');
+function resize() {
+  document.documentElement.classList.toggle('compact', Math.min(innerWidth, innerHeight) < 520);
+  const st = $('stage'); W = Math.max(320, st.offsetWidth); H = Math.max(200, st.offsetHeight); DPR = Math.min(2, devicePixelRatio || 1);
+  for (const c of [base, fx]) { c.width = W * DPR; c.height = H * DPR; }
+  bctx.setTransform(DPR, 0, 0, DPR, 0, 0); fctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+}
+const wide = () => W > 560;
+const cardW = () => (wide() ? $('card').offsetWidth + 20 : 0);
+function mapBox(pad = 30) { if (compact()) { const l = cardW() + 6; return { x: l, y: 8, w: W - l - 8, h: H - 16 }; } const l = cardW() + pad; return { x: l, y: pad + 10, w: W - l - pad - (wide() ? 40 : 0), h: H - 2 * pad - 30 }; }
+function axisBox(top = 60, bot = 90, left = 50) { if (compact()) { const b = mapBox(); return { l: b.x + left * .7, t: b.y + 24, w: b.w - left * .7 - 14, h: b.h - 24 - bot * .55 }; } const b = mapBox(40); return { l: b.x + left, t: b.y + top, w: W - b.x - left - 40 - (wide() ? 40 : 0), h: H - b.y - top - bot }; }
+function projector(b, box) {
+  const lat0 = (b[1] + b[3]) / 2, k = Math.cos(lat0 * Math.PI / 180), w = (b[2] - b[0]) * k, h = b[3] - b[1];
+  const s = Math.min(box.w / w, box.h / h), ox = box.x + (box.w - w * s) / 2, oy = box.y + (box.h - h * s) / 2;
+  const f = p => [ox + (p[0] - b[0]) * k * s, oy + (b[3] - p[1]) * s]; f.mpp = 111320 / s; return f;
+}
+function el(tag, attrs = {}, parent = svg) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'text' ? (e.textContent = v) : e.setAttribute(k, v);
+  parent.appendChild(e); return e;
+}
+const g = (a = {}, p = svg) => el('g', a, p);
+const fmt = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+function key(items) { $('key').innerHTML = items.map(it => `<div class="k"><span class="${it.dot ? 'dt' : 'ln'}" style="background:${it.c}"></span>${it.label}</div>`).join(''); }
+function counter(node, to, dur = 1600, dec = 0, suf = '') {
+  if (!node) return; if (reduce()) { node.textContent = fmt(to, dec) + suf; return; }
+  const t0 = performance.now(); const step = now => { if (!node.isConnected) return; const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3); node.textContent = fmt(to * e, dec) + suf; if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+}
+function makeFlow(polys, opt) {
+  const paths = polys.map(p => { const L = [0]; for (let j = 1; j < p.length; j++) L.push(L[j - 1] + Math.hypot(p[j][0] - p[j - 1][0], p[j][1] - p[j - 1][1])); return { p, L, len: L[L.length - 1] }; }).filter(o => o.len > 4);
+  const parts = paths.length ? Array.from({ length: opt.n }, (_, i) => ({ k: i % paths.length, s: Math.random(), v: (opt.speed || 60) * (.8 + Math.random() * .4) })) : [];
+  const at = (o, d) => { let i = 1; while (i < o.L.length - 1 && o.L[i] < d) i++; const a = o.p[i - 1], b = o.p[i], u = (d - o.L[i - 1]) / ((o.L[i] - o.L[i - 1]) || 1); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
+  return (ctx, dt) => { ctx.fillStyle = opt.color; ctx.globalAlpha = opt.alpha || .9; for (const q of parts) { const o = paths[q.k]; q.s = (q.s + q.v * dt / 1000 / o.len) % 1; const [x, y] = at(o, q.s * o.len); ctx.beginPath(); ctx.arc(x, y, opt.r || 2, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; };
+}
+function fadeFx(a) { fctx.save(); fctx.globalCompositeOperation = 'destination-out'; fctx.fillStyle = `rgba(0,0,0,${a})`; fctx.fillRect(0, 0, W, H); fctx.restore(); }
+
+// ---------- PM-Tree (JS port of pmtree/pmtree.py, with snapshots) ----------
+// keys are [uncertainty, index]; lower uncertainty = higher priority
+function buildPMTree(acc, m) {
+  const order = acc.map((a, i) => [a, i]).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  const node = (leaf = true) => ({ keys: [], ch: [], leaf, parent: null });
+  let root = node();
+  const snaps = [];
+  const clone = (n, map) => { const c = { keys: n.keys.map(k => k.slice()), ch: [], leaf: n.leaf }; map.set(n, c); c.ch = n.ch.map(x => clone(x, map)); return c; };
+  const snap = (ev) => { const map = new Map(); const r = clone(root, map); snaps.push({ ...ev, root: r, mark: ev.node ? map.get(ev.node) : null, heap: order.slice(ev.i + 1).map(k => k.slice()) }); };
+  order.forEach((v, i) => {
+    let n = root;
+    while (!n.leaf) { let j = n.keys.findIndex(k => v[1] < k[1]); if (j < 0) j = n.keys.length; n = n.ch[j]; }
+    n.keys.push(v); n.keys.sort((a, b) => a[1] - b[1]);
+    snap({ type: n.keys.length > m ? 'overflow' : 'insert', key: v, node: n, i });
+    while (n.keys.length > m) {
+      const cand = n.keys.slice(1, -1), p = cand.reduce((a, b) => (b[0] < a[0] ? b : a));
+      const L = node(n.leaf), R = node(n.leaf);
+      L.keys = n.keys.filter(k => k[1] < p[1]); R.keys = n.keys.filter(k => k[1] > p[1]);
+      if (!n.leaf) { L.ch = n.ch.slice(0, L.keys.length + 1); R.ch = n.ch.slice(L.keys.length + 1); L.ch.forEach(c => c.parent = L); R.ch.forEach(c => c.parent = R); }
+      let par = n.parent;
+      if (!par) { par = node(false); root = par; par.keys = [p]; par.ch = [L, R]; }
+      else { par.keys.push(p); par.keys.sort((a, b) => a[1] - b[1]); const idx = par.ch.indexOf(n); par.ch.splice(idx, 1, L, R); }
+      L.parent = par; R.parent = par;
+      snap({ type: 'promote', key: p, node: par, i });
+      n = par;
+    }
+  });
+  return { root, snaps };
+}
+function treeLayers(root, n) {
+  const ret = new Set([0, n - 1]), out = []; let fr = [root];
+  while (fr.length) { const nx = []; for (const nd of fr) { nd.keys.forEach(k => ret.add(k[1])); nx.push(...nd.ch); } out.push([...ret].sort((a, b) => a - b)); fr = nx; }
+  return out;
+}
+// draw a tree snapshot into svg group
+function drawTree(gp, root, box, opt = {}) {
+  const KW = opt.kw || 34, KH = opt.kh || 30, GAP = opt.gap || 14;
+  const levels = []; const walk = (nd, d) => { (levels[d] = levels[d] || []).push(nd); nd.d = d; nd.ch.forEach(c => walk(c, d + 1)); }; walk(root, 0);
+  let cursor = 0; const place = nd => { const w = Math.max(1, nd.keys.length) * KW + 8; if (!nd.ch.length) { nd.x = cursor + w / 2; cursor += w + GAP; } else { nd.ch.forEach(place); nd.x = (nd.ch[0].x + nd.ch[nd.ch.length - 1].x) / 2; } nd.w = w; }; place(root);
+  const totalW = cursor - GAP, dy = Math.min(opt.dy || 90, (box.h - KH) / Math.max(1, levels.length - 1 || 1));
+  const sc = Math.min(1, box.w / Math.max(totalW, 1)), ox = box.x + (box.w - totalW * sc) / 2;
+  const X = x => ox + x * sc, Y = d => box.y + d * dy;
+  const edges = g({}, gp), nodes = g({}, gp);
+  const drawNode = nd => {
+    const x0 = X(nd.x - nd.w / 2), y0 = Y(nd.d), w = nd.w * sc;
+    nd.ch.forEach((c, i) => { const kx = X(nd.x - nd.w / 2 + 4 + i * KW); el('path', { d: `M${kx},${y0 + KH * sc}L${X(c.x)},${Y(c.d)}`, stroke: '#b9b09a', 'stroke-width': 1.4, fill: 'none' }, edges); drawNode(c); });
+    const marked = opt.mark === nd;
+    el('rect', { x: x0, y: y0, width: w, height: KH * sc, rx: 7, fill: '#fff', stroke: marked ? (opt.type === 'overflow' ? C.red : C.navy) : '#cfc7b3', 'stroke-width': marked ? 2.4 : 1.2 }, nodes);
+    nd.keys.forEach((k, i) => {
+      const cx = x0 + (4 + i * KW + KW / 2) * sc, cy = y0 + KH * sc / 2;
+      const hot = opt.key && k[0] === opt.key[0] && k[1] === opt.key[1];
+      el('circle', { cx, cy, r: 12 * sc, fill: hot ? (opt.type === 'promote' ? C.red : C.gold) : LAYER[Math.min(nd.d, 3)], opacity: hot ? 1 : .9 }, nodes);
+      el('text', { x: cx, y: cy + 4 * sc, 'text-anchor': 'middle', 'font-size': 11.5 * sc, 'font-weight': 700, fill: '#fff', text: k[0] }, nodes);
+      el('text', { x: cx, y: y0 + KH * sc + 13 * sc, 'text-anchor': 'middle', 'font-size': 10 * sc, fill: '#8b94a3', text: 't' + k[1] }, nodes);
+    });
+  };
+  drawNode(root);
+  levels.forEach((_, d) => el('text', { x: box.x - 6, y: Y(d) + KH * sc / 2 + 4, 'text-anchor': 'end', 'font-size': 12, fill: LAYER[Math.min(d, 3)], 'font-weight': 600, text: 'Layer ' + (d + 1) }, gp));
+}
+
+// toy example from the paper: uncertainty values at temporal positions 0..6, m = 2
+const TOY = [10, 30, 70, 50, 90, 60, 40];
+const TOYXY = [[0, .75], [.15, .45], [.3, .62], [.48, .3], [.64, .52], [.8, .22], [1, .38]];
+
+// ---------- real trip ----------
+const TR = D.trip;
+const NETC = [{ lineWidth: 2.2, strokeStyle: '#a7b0bf' }, { lineWidth: 1.2, strokeStyle: '#c4cbd6' }, { lineWidth: .6, strokeStyle: '#ddd8cc' }];
+function drawNet(P) { for (const c of [2, 1, 0]) { bctx.save(); Object.assign(bctx, NETC[c]); bctx.beginPath(); for (const [k, p] of D.net) if (k === c) p.forEach((q, i) => { const a = P(q); i ? bctx.lineTo(...a) : bctx.moveTo(...a); }); bctx.stroke(); bctx.restore(); } }
+function strokeLine(ctx, pts, style) { ctx.save(); Object.assign(ctx, style); ctx.beginPath(); pts.forEach((a, i) => i ? ctx.lineTo(...a) : ctx.moveTo(...a)); ctx.stroke(); ctx.restore(); }
+const accCol = a => a <= 10 ? C.navy : a <= 25 ? C.blue : a <= 50 ? C.sky : a <= 100 ? C.gold : C.orange;
+
+
+// ---------- city-level link volumes ----------
+const CITY = window.PM_CITY;
+function decCity(c) {
+  if (c._d) return c._d; const [X0, Y0] = c.o, Q = 1e5;
+  const dec = a => { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([X0 + x / Q, Y0 + y / Q]); } return o; };
+  c._d = { links: c.links.map(([a, v]) => ({ p: dec(a), v })), net: c.net.map(dec) }; return c._d;
+}
+// animated map: states = list of value indices; per frame interpolates between consecutive states
+function cityScene(S, c, o) {
+  const d = decCity(c), P = projector(c.b, mapBox());
+  const px = d.links.map(l => ({ p: l.p.map(P), v: l.v }));
+  const net = offscreenNet(d.net.map(p => p.map(P)));
+  const vmax = Math.max(...px.map(l => Math.max(...l.v)));
+  const lab = el('text', { x: mapBox().x + 4, y: mapBox().y + 22, 'font-size': 22, class: 'serif', fill: C.navy, text: '' });
+  const sub = el('text', { x: mapBox().x + 4, y: mapBox().y + 46, 'font-size': 14, fill: '#5a6475', text: '' });
+  const per = o.per, n = o.states.length;
+  let lastKey = '';
+  const paint = t => {
+    const u = Math.min(n - 1, t / per), a = Math.floor(u), f = ease((u - a) * per / 900), b = Math.min(n - 1, a + 1);
+    const key = a + ':' + f.toFixed(2); if (key === lastKey) return; lastKey = key;
+    const ia = o.states[a].i, ib = o.states[b].i, ref = o.ref;
+    bctx.clearRect(0, 0, W, H); bctx.drawImage(net, 0, 0, W, H);
+    bctx.lineCap = 'round';
+    for (const l of px) {
+      const v = l.v[ia] + (l.v[ib] - l.v[ia]) * f; if (v <= 0) continue;
+      let col = o.base;
+      if (ref != null && o.states[f > .5 ? b : a].diff) { const r = l.v[ref], dv = v - r; col = Math.abs(dv) < .15 * Math.max(r, 1) ? o.base : dv > 0 ? C.red : C.sky; }
+      bctx.strokeStyle = col; bctx.globalAlpha = .25 + .65 * Math.sqrt(v / vmax); bctx.lineWidth = .4 + o.wmax * Math.sqrt(v / vmax);
+      bctx.beginPath(); l.p.forEach((q, i) => i ? bctx.lineTo(q[0], q[1]) : bctx.moveTo(q[0], q[1])); bctx.stroke();
+    }
+    bctx.globalAlpha = 1;
+    const st = o.states[f > .5 ? b : a]; lab.textContent = st.name; sub.textContent = st.sub || '';
+    o.onState && o.onState(st);
+  };
+  S.frame = paint;
+  const top = px.slice().sort((x, y) => Math.max(...y.v) - Math.max(...x.v)).slice(0, 400).map(l => l.p);
+  const fl = makeFlow(top, { n: 500, speed: 70, color: C.navy, r: 1.6, alpha: .55 });
+  S.fx = (t, dt) => { fadeFx(.2); fl(fctx, dt); };
+}
+function offscreenNet(lines) { const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR; const x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); x.strokeStyle = '#d9d3c4'; x.lineWidth = .7; x.beginPath(); for (const p of lines) p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); return c; }
+function statTiles(id, html) { const e = $(id); if (e && e.innerHTML !== html) e.innerHTML = html; }
+
+// ---------- chapters & scenes ----------
+const CH = [{ id: 'q', name: 'The question' }, { id: 'prio', name: 'Priority' }, { id: 'build', name: 'Building PM-Tree' }, { id: 'layers', name: 'Layers' },
+  { id: 'data', name: 'Data & models' }, { id: 'psl', name: 'How much is enough' }, { id: 'models', name: 'Models' }, { id: 'net', name: 'Network level' }, { id: 'end', name: 'Implications' }];
+
+const SC = [
+{ ch: 'q', dur: 13000, title: 'A flat trajectory',
+  card: `<div class="no"><b>01</b><span>Background</span></div><h2>How much of a trajectory is actually needed?</h2>
+  <p>Trajectories are stored as <b>flat, time-ordered sequences</b>. Every observation looks equally important, yet some are precise and others are noisy.</p>
+  <p>More observations do not necessarily mean more useful information, and simplification yields one subset rather than a <b>nested</b> representation.</p>
+  <div class="stats"><div><strong id="c1">0</strong><small>observations in this trip</small></div><div><strong>10 s</strong><small>sampling interval</small></div></div>`,
+  note: 'Simulated LBS trip (Sacramento, Δt = 10 s, noise scale 1). Circles: reported location uncertainty.',
+  draw(S) {
+    const P = projector(TR.bounds, mapBox());
+    drawNet(P);
+    const truth = TR.truth.map(P);
+    strokeLine(bctx, truth, { lineWidth: 5, strokeStyle: 'rgba(9,52,102,.12)', lineCap: 'round', lineJoin: 'round' });
+    const pts = TR.pts.map(p => P(p)), n = pts.length;
+    let k = 0;
+    S.frame = t => {
+      const want = Math.floor(Math.min(1, t / 6000) * n);
+      for (; k < want; k++) {
+        const [x, y] = pts[k], r = Math.max(3, TR.pts[k][2] / P.mpp);
+        bctx.fillStyle = 'rgba(39,165,232,.10)'; bctx.strokeStyle = 'rgba(39,165,232,.35)'; bctx.lineWidth = .8; bctx.beginPath(); bctx.arc(x, y, r, 0, 6.283); bctx.fill(); bctx.stroke();
+        if (k) strokeLine(bctx, [pts[k - 1], pts[k]], { lineWidth: 1.2, strokeStyle: 'rgba(9,52,102,.5)' });
+        bctx.fillStyle = C.navy; bctx.beginPath(); bctx.arc(x, y, 2.6, 0, 6.283); bctx.fill();
+      }
+    };
+    const fl = makeFlow([truth], { n: 6, speed: 90, color: C.red, r: 3.5 });
+    S.fx = (t, dt) => { fadeFx(.15); if (t > 6500) fl(fctx, dt); };
+    counter($('c1'), n, 5500);
+    key([{ dot: 1, c: C.navy, label: 'Observation (time order)' }, { dot: 1, c: 'rgba(39,165,232,.5)', label: 'Reported uncertainty' }, { c: 'rgba(9,52,102,.25)', label: 'True route' }]);
+  } },
+{ ch: 'prio', dur: 13000, title: 'Priority from uncertainty',
+  card: `<div class="no"><b>02</b><span>Priority</span></div><h2>Not all observations are equal</h2>
+  <p>PM-Tree starts from a <b>priority score</b>. For map matching, priority is the inverse of the reported <b>positional uncertainty</b>: the more certain a point, the closer it sits to the root.</p>
+  <p>It is reported by the sensor, model-free, and interpretable. Here the same trip is coloured by uncertainty.</p>`,
+  note: 'Colour = reported location uncertainty (m) of each simulated observation.',
+  draw(S) {
+    const P = projector(TR.bounds, mapBox());
+    drawNet(P);
+    const pts = TR.pts.map(p => P(p));
+    strokeLine(bctx, pts, { lineWidth: 1, strokeStyle: 'rgba(9,52,102,.3)' });
+    const ord = TR.pts.map((p, i) => i).sort((a, b) => TR.pts[a][2] - TR.pts[b][2]);
+    let k = 0;
+    S.frame = t => {
+      const want = Math.floor(Math.min(1, t / 6000) * ord.length);
+      for (; k < want; k++) { const i = ord[k], [x, y] = pts[i], a = TR.pts[i][2]; bctx.fillStyle = accCol(a); bctx.beginPath(); bctx.arc(x, y, 3 + Math.min(9, a / 12), 0, 6.283); bctx.globalAlpha = .85; bctx.fill(); bctx.globalAlpha = 1; }
+    };
+    key([{ dot: 1, c: C.navy, label: '≤ 10 m (highest priority)' }, { dot: 1, c: C.blue, label: '10–25 m' }, { dot: 1, c: C.sky, label: '25–50 m' }, { dot: 1, c: C.gold, label: '50–100 m' }, { dot: 1, c: C.orange, label: '> 100 m (lowest priority)' }]);
+  } },
+{ ch: 'prio', dur: 12000, title: 'Two orderings',
+  card: `<div class="no"><b>03</b><span>Two orderings</span></div><h2>Time order is kept; priority decides the layer</h2>
+  <p>Seven observations, labelled first by <b>time</b> (0–6), then by <b>uncertainty</b> (10…90). The two orderings are orthogonal.</p>
+  <p>PM-Tree respects both: inside every node, points stay in time order, but <b>which</b> points enter at each layer is governed by priority.</p>`,
+  note: 'Running example from the paper: uncertainty [10, 30, 70, 50, 90, 60, 40].',
+  draw(S) {
+    const b = mapBox(40), w = Math.min(b.w * .62, 620), h = Math.min(b.h * .6, 330), x0 = b.x + 10, y0 = b.y + (b.h - h) / 2;
+    const X = u => x0 + u * w, Y = v => y0 + v * h;
+    el('path', { d: TOYXY.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ',' + Y(p[1])).join(''), fill: 'none', stroke: '#9aa5b6', 'stroke-width': 2.4, 'stroke-dasharray': '6 5', class: 'fi' });
+    TOYXY.forEach((p, i) => {
+      el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 17, fill: '#fff', stroke: C.navy, 'stroke-width': 2, class: 'pop', style: `--d:${.2 + i * .15}s` });
+      const t1 = el('text', { x: X(p[0]), y: Y(p[1]) + 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: C.navy, text: i, class: 'fi', style: `--d:${.2 + i * .15}s` });
+      S.later = S.later || []; S.later.push([4000 + i * 200, () => { t1.textContent = TOY[i]; t1.setAttribute('fill', accCol(TOY[i] / 1.2)); }]);
+    });
+    el('text', { x: x0, y: y0 - 24, text: 'Temporal order → uncertainty labels', 'font-size': 15, class: 'serif fi' });
+    // ranking bar
+    const rx = x0 + w + 70, rh = h, sorted = TOY.map((v, i) => [v, i]).sort((a, c) => a[0] - c[0]);
+    el('text', { x: rx, y: y0 - 24, text: 'Priority rank', 'font-size': 15, class: 'serif fi', style: '--d:6s' });
+    sorted.forEach(([v, i], r) => {
+      const yy = y0 + r * rh / 7, gg = g({ class: 'fi', style: `--d:${6.2 + r * .25}s` });
+      el('rect', { x: rx, y: yy, width: 150 - r * 14, height: rh / 7 - 6, rx: 6, fill: accCol(v / 1.2), opacity: .9 }, gg);
+      el('text', { x: rx + 10, y: yy + rh / 14 + 2, 'font-size': 13, fill: '#fff', 'font-weight': 700, text: `${v}  (t${i})` }, gg);
+    });
+    el('text', { x: rx, y: y0 + rh + 22, 'font-size': 12, fill: '#8b94a3', text: 'higher priority ↑ enters the tree first', class: 'fi', style: '--d:8s' });
+    S.frame = t => { if (!S.later) return; S.later = S.later.filter(([at, f]) => (t >= at ? (f(), false) : true)); };
+    key([]);
+  } },
+{ ch: 'build', dur: 26000, title: 'Insert, overflow, promote',
+  card: `<div class="no"><b>04</b><span>Construction</span></div><h2>Building the tree, one observation at a time</h2>
+  <p><b>1. Priority heap.</b> Observations wait in a max-priority heap.</p>
+  <p><b>2. Insertion.</b> The next point goes to the leaf whose time interval contains it, in time order.</p>
+  <p><b>3. Overflow &amp; promotion.</b> If a node holds more than <b>m = 2</b> keys, it splits: the highest-priority key moves <b>up</b> a layer, and the rest become left and right children.</p>
+  <p class="src">Numbers are uncertainty values; tN is the time index.</p>`,
+  note: 'PM-Tree construction on the paper’s seven-point example (m = 2), computed live by a port of the PM-Tree code.',
+  draw(S) {
+    const { snaps } = buildPMTree(TOY, 2), b = mapBox(40);
+    const heapX = b.x + 30, treeBox = { x: b.x + 220, y: b.y + 80, w: b.w - 250, h: Math.min(b.h - 140, 300) };
+    const title = el('text', { x: treeBox.x, y: b.y + 30, 'font-size': 18, class: 'serif', fill: C.navy, text: '' });
+    const step = Math.max(1, (SC[cur].dur - 3000) / snaps.length);
+    let shown = -1, gp = null;
+    const show = i => {
+      const s = snaps[i]; if (gp) gp.remove(); gp = g({});
+      el('text', { x: heapX, y: b.y + 30, 'font-size': 15, class: 'serif', fill: C.navy, text: 'Priority heap' }, gp);
+      s.heap.forEach((k, j) => { const y = b.y + 50 + j * 36; el('rect', { x: heapX, y, width: 120, height: 28, rx: 7, fill: '#fff', stroke: '#cfc7b3' }, gp); el('circle', { cx: heapX + 18, cy: y + 14, r: 10, fill: accCol(k[0] / 1.2) }, gp); el('text', { x: heapX + 18, y: y + 18, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#fff', 'font-weight': 700, text: k[0] }, gp); el('text', { x: heapX + 36, y: y + 19, 'font-size': 12.5, fill: '#5a6475', text: 'time t' + k[1] }, gp); });
+      drawTree(gp, s.root, treeBox, { mark: s.mark, key: s.key, type: s.type });
+      title.textContent = s.type === 'insert' ? `Insert ${s.key[0]} (t${s.key[1]}) into its time interval` : s.type === 'overflow' ? `Insert ${s.key[0]} (t${s.key[1]}): node overflows (> m keys)` : `Split: promote ${s.key[0]} (highest priority) one layer up`;
+      title.setAttribute('fill', s.type === 'overflow' ? C.red : C.navy);
+    };
+    S.frame = t => { const i = Math.min(snaps.length - 1, Math.floor(t / step)); if (i !== shown) { shown = i; show(i); } };
+    if (STATIC) { show(snaps.length - 1); S.frame = null; }
+    key([{ dot: 1, c: C.gold, label: 'Just inserted' }, { dot: 1, c: C.red, label: 'Promoted key / overflow' }, { dot: 1, c: LAYER[0], label: 'Layer 1' }, { dot: 1, c: LAYER[1], label: 'Layer 2' }, { dot: 1, c: LAYER[2], label: 'Layer 3' }]);
+  } },
+{ ch: 'build', dur: 14000, title: 'Multi-resolution',
+  card: `<div class="no"><b>05</b><span>Multi-resolution</span></div><h2>Every layer is a complete, nested trajectory</h2>
+  <p>Reading the tree down to layer ℓ gives <b>T<sup>(ℓ)</sup></b>: all observations at layer ℓ or above, in time order.</p>
+  <p>The layers are strictly nested, <b>T<sup>(1)</sup> ⊂ T<sup>(2)</sup> ⊂ … ⊂ T</b>. A task reads only as deep as it needs, from a single tree, with no rebuilding.</p>`,
+  note: 'Nested representations read from the PM-Tree of the seven-point example.',
+  draw(S) {
+    const { root } = buildPMTree(TOY, 2), ly = treeLayers(root, TOY.length), b = mapBox(40);
+    const half = b.w / 2;
+    drawTree(g({ class: 'fi' }), root, { x: b.x + 60, y: b.y + 60, w: half - 80, h: Math.min(b.h - 120, 260) }, {});
+    const rows = ly.length, rh = Math.min(120, (b.h - 60) / rows), w = half - 60;
+    ly.forEach((idx, r) => {
+      const x0 = b.x + half + 20, y0 = b.y + 40 + r * rh, X = u => x0 + u * w, Y = v => y0 + 10 + v * (rh - 34), d = .6 + r * 2.2;
+      const gg = g({ class: 'fi', style: `--d:${d}s` });
+      el('text', { x: x0, y: y0, 'font-size': 14, 'font-weight': 600, fill: LAYER[r], text: `T(${r + 1}) · ${idx.length} of ${TOY.length} points` }, gg);
+      el('path', { d: TOYXY.map((p, i) => (i ? 'L' : 'M') + X(p[0]) + ',' + Y(p[1])).join(''), fill: 'none', stroke: '#ddd8cc', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, gg);
+      el('path', { d: idx.map((i, j) => (j ? 'L' : 'M') + X(TOYXY[i][0]) + ',' + Y(TOYXY[i][1])).join(''), fill: 'none', stroke: LAYER[r], 'stroke-width': 3, 'stroke-linecap': 'round', pathLength: 1, class: 'draw', style: `--d:${d + .3}s` }, gg);
+      idx.forEach(i => el('circle', { cx: X(TOYXY[i][0]), cy: Y(TOYXY[i][1]), r: 5, fill: LAYER[r] }, gg));
+    });
+    key([]);
+  } },
+{ ch: 'layers', dur: 18000, title: 'Layers of a real trip',
+  card: `<div class="no"><b>06</b><span>Representative trip</span></div><h2>Upper layers already outline the trip</h2>
+  <p>The same procedure on a 79-point simulated trip (m = 4). <b>Layer 1</b> keeps 3 points that outline the trip; <b>Layer 2</b> places the main turns; <b>Layer 3</b> brings the polyline onto the true route with about a third of the points.</p>
+  <div class="stats"><div><strong id="lk">–</strong><small>layer shown</small></div><div><strong id="ln">–</strong><small>points kept</small></div><div><strong id="la">–</strong><small>mean uncertainty of new points</small></div></div>`,
+  note: 'Cumulative PM-Tree layers of the representative simulated Sacramento trip (Δt = 10 s, s = 1, m = 4).',
+  draw(S) {
+    const P = projector(TR.bounds, mapBox());
+    drawNet(P);
+    const truth = TR.truth.map(P), pts = TR.pts.map(p => P(p)), L = TR.layers, n = pts.length;
+    strokeLine(bctx, truth, { lineWidth: 6, strokeStyle: 'rgba(9,52,102,.10)', lineCap: 'round', lineJoin: 'round' });
+    for (const p of pts) { bctx.fillStyle = 'rgba(154,165,182,.35)'; bctx.beginPath(); bctx.arc(p[0], p[1], 2.2, 0, 6.283); bctx.fill(); }
+    const per = 3600; let shown = -1;
+    const show = k => {
+      const prev = new Set(k ? L[k - 1] : []), add = L[k].filter(i => !prev.has(i));
+      strokeLine(bctx, L[k].map(i => pts[i]), { lineWidth: 2.6, strokeStyle: LAYER[k], lineJoin: 'round', globalAlpha: .9 });
+      for (const i of add) { bctx.fillStyle = LAYER[k]; bctx.strokeStyle = '#fff'; bctx.lineWidth = 1.5; bctx.beginPath(); bctx.arc(pts[i][0], pts[i][1], 5.5 - k * .6, 0, 6.283); bctx.fill(); bctx.stroke(); }
+      const ma = add.reduce((s, i) => s + TR.pts[i][2], 0) / Math.max(1, add.length);
+      $('lk').textContent = 'L' + (k + 1); $('ln').textContent = `${L[k].length} (${Math.round(L[k].length / n * 100)}%)`; $('la').textContent = Math.round(ma) + ' m';
+    };
+    S.frame = t => { const k = Math.min(L.length - 1, Math.floor(t / per)); while (shown < k) show(++shown); };
+    if (STATIC) { S.frame(1e9); S.frame = null; }
+    const fl = makeFlow([truth], { n: 5, speed: 100, color: C.navy, r: 3 });
+    S.fx = (t, dt) => { fadeFx(.15); fl(fctx, dt); };
+    key(L.map((l, k) => ({ c: LAYER[k], label: `Layer ${k + 1}: ${l.length} points` })).concat([{ c: 'rgba(9,52,102,.25)', label: 'True route' }]));
+  } },
+{ ch: 'data', dur: 16000, title: 'Datasets & matchers',
+  card: `<div class="no"><b>07</b><span>Experiment setting</span></div><h2>Five road networks, eight matchers</h2>
+  <p>Map matching is the probing task: each PM-Tree layer is matched and scored against labelled routes. The datasets cover dense GPS, sparse GPS, real LBS and simulated LBS, from a single trip to a city-wide week.</p>
+  <p>The matchers span <b>HMM</b>, <b>MDP</b> and <b>deep-learning</b> families, all given the same layers.</p>`,
+  note: 'Datasets and map-matching configurations evaluated in the paper.',
+  draw(S) {
+    const DS = [['Seattle, WA', 'Real GPS · labelled', '1 trajectory', '7,531 points · 80.5 km', '45,483 links'],
+      ['Washington, DC', 'Real LBS · labelled', '30 trajectories', '3,246 points · 23.8 km avg', '127,450 links'],
+      ['Hof, Germany', 'Real GPS · labelled', '50 trajectories', '2,937 points · 3.0 km avg', '4,318 links'],
+      ['Sacramento, CA', 'Simulated LBS · ground truth', '682 trips · Δt 5–120 s', 'noise ×0.5–2 · m = 2–8', '148,518 links'],
+      ['Philadelphia, PA', 'Real LBS · unlabelled, city scale', '89,376 trips · 7 days', '3.6 M points', 'county network']];
+    const MF = [['HMM-based', C.blue, ['HMM', 'FMM', 'STMATCH', 'MM2-HMM']], ['MDP-based', C.gold, ['MM2-MDP', 'MM2-MDP + prep.']], ['Deep learning', C.orange, ['DiffMM', 'DeepMM']]];
+    const b = mapBox(40), cols = compact() ? 3 : 5, cw = (b.w - (cols - 1) * 14) / cols, ch = Math.min(150, b.h * .38);
+    el('text', { x: b.x, y: b.y + 16, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Datasets' });
+    DS.forEach((d, i) => {
+      const x = b.x + (i % cols) * (cw + 14), y = b.y + 30 + Math.floor(i / cols) * (ch + 12), gg = g({ class: 'pop', style: `--d:${.3 + i * .35}s` });
+      el('rect', { x, y, width: cw, height: ch, rx: 12, fill: '#fff', stroke: '#e4ddcc' }, gg);
+      el('rect', { x, y, width: 5, height: ch, rx: 2, fill: i === 3 ? C.gold : i === 4 ? C.red : C.blue }, gg);
+      el('text', { x: x + 16, y: y + 28, 'font-size': 15.5, 'font-weight': 700, fill: C.navy, text: d[0] }, gg);
+      el('text', { x: x + 16, y: y + 48, 'font-size': 12, fill: i === 3 ? '#8a7433' : i === 4 ? C.red : C.blue, text: d[1] }, gg);
+      d.slice(2).forEach((t, j) => el('text', { x: x + 16, y: y + 76 + j * 21, 'font-size': 12.5, fill: '#364153', text: t }, gg));
+    });
+    const y0 = b.y + 30 + Math.ceil(DS.length / cols) * (ch + 12) + 34;
+    el('text', { x: b.x, y: y0 - 14, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Map-matching models', style: '--d:2.2s' });
+    let x = b.x;
+    MF.forEach(([fam, col, ms], k) => {
+      const w = (b.w - 28) * ms.length / 8, gg = g({ class: 'fi', style: `--d:${2.5 + k * .6}s` });
+      el('rect', { x, y: y0, width: w, height: 34, rx: 8, fill: col }, gg);
+      el('text', { x: x + 12, y: y0 + 22, 'font-size': 13.5, 'font-weight': 700, fill: '#fff', text: fam }, gg);
+      ms.forEach((mm, j) => { const bw = w / ms.length; el('rect', { x: x + j * bw + 2, y: y0 + 42, width: bw - 4, height: 38, rx: 8, fill: '#fff', stroke: col, 'stroke-width': 1.5 }, gg); el('text', { x: x + j * bw + bw / 2, y: y0 + 66, 'text-anchor': 'middle', 'font-size': 12.5, fill: C.navy, text: mm }, gg); });
+      x += w + 14;
+    });
+    el('text', { x: b.x, y: y0 + 108, 'font-size': 12.5, fill: '#5a6475', class: 'fi', style: '--d:4.5s', text: 'Selection baselines at the same point budget: random, fixed-time, fixed-distance, Douglas–Peucker, flat accuracy-priority.' });
+    key([]);
+  } },
+{ ch: 'psl', dur: 14000, title: 'Performance-Sufficient Layer',
+  card: `<div class="no"><b>08</b><span>Sufficiency</span></div><h2>The shallowest layer that is good enough</h2>
+  <p>The <b>Performance-Sufficient Layer (PSL)</b> is the first layer whose map-matching F1 is within <b>δ = 0.02</b> of the best layer and at least <b>0.85</b>.</p>
+  <p>Across the four datasets, HMM reaches its PSL at <b>Layers 3–6</b> while keeping <b>32–76%</b> of the points, and cuts runtime by <b>36–61%</b>.</p>`,
+  note: 'PSL summary (HMM, candidate radius 100 m). Sacramento: simulated LBS, 682 trips, Δt = 10 s, s = 1, m = 4.',
+  draw(S) {
+    const rows = [['Sacramento (sim.)', 'L3', 47, .968, .899, 61], ['Seattle', 'L6', 32, .978, .962, 56], ['Washington, DC', 'L4', 76, .964, .967, 36], ['Hof', 'L3', 75, .887, .887, 43]];
+    const m = axisBox(70, 60, 170), rh = m.h / rows.length, cw = m.w / 3 - 20;
+    const cols = [['Points kept at PSL', v => v[2] / 100, v => v[2] + '%', C.blue], ['F1: full → PSL', null, null], ['HMM runtime saved', v => v[5] / 100, v => '−' + v[5] + '%', C.green]];
+    cols.forEach((c, ci) => el('text', { x: m.l + ci * (cw + 20), y: m.t - 22, 'font-size': 14, 'font-weight': 600, fill: C.navy, text: c[0], class: 'fi' }));
+    rows.forEach((r, i) => {
+      const y = m.t + i * rh + rh / 2, d = .3 + i * .5;
+      el('text', { x: m.l - 16, y: y + 5, 'text-anchor': 'end', 'font-size': 15, fill: C.navy, text: r[0], class: 'fi', style: `--d:${d}s` });
+      el('text', { x: m.l - 16, y: y + 22, 'text-anchor': 'end', 'font-size': 12, fill: LAYER[2], 'font-weight': 700, text: 'PSL = ' + r[1], class: 'fi', style: `--d:${d}s` });
+      [0, 2].forEach(ci => { const x = m.l + ci * (cw + 20), v = cols[ci][1](r); el('rect', { x, y: y - 11, width: cw, height: 22, rx: 6, fill: '#efe9da' }); el('rect', { x, y: y - 11, width: cw * v, height: 22, rx: 6, fill: cols[ci][3], class: 'growx', style: `--d:${d + .2}s` }); el('text', { x: x + cw * v + 6, y: y + 5, 'font-size': 13, 'font-weight': 700, fill: cols[ci][3], text: cols[ci][2](r), class: 'fi', style: `--d:${d + .9}s` }); });
+      const x1 = m.l + (cw + 20), fx = v => x1 + (v - .85) / .15 * (cw - 100);
+      el('line', { x1: fx(.85), x2: fx(1), y1: y, y2: y, stroke: '#e4ddcc', 'stroke-width': 4, 'stroke-linecap': 'round' });
+      el('circle', { cx: fx(r[4]), cy: y, r: 7, fill: '#9aa5b6', class: 'pop', style: `--d:${d + .3}s` });
+      el('circle', { cx: fx(r[3]), cy: y, r: 7, fill: C.red, class: 'pop', style: `--d:${d + 1}s` });
+      el('text', { x: fx(Math.max(r[3], r[4])) + 12, y: y + 5, 'font-size': 12.5, fill: '#364153', text: `${r[4].toFixed(3)} → ${r[3].toFixed(3)}`, class: 'fi', style: `--d:${d + 1.1}s` });
+    });
+    key([{ dot: 1, c: '#9aa5b6', label: 'F1 with all points' }, { dot: 1, c: C.red, label: 'F1 at the PSL' }]);
+  } },
+{ ch: 'psl', dur: 13000, title: 'Seattle layer curve',
+  card: `<div class="no"><b>09</b><span>Diminishing returns</span></div><h2>A dense GPS trace needs a third of its points</h2>
+  <p>On the 7,531-point Seattle trajectory, F1 reaches <b>0.82 with 3%</b> of the points (Layer 4) and <b>0.93 with 10%</b> (Layer 5).</p>
+  <p>At Layer 6, <b>32%</b> of the points give F1 <b>0.978</b>, slightly <b>above</b> the full trajectory (0.962), while HMM runtime drops by 56%.</p>`,
+  note: 'Seattle (single dense GPS trajectory), HMM map matching F1 by PM-Tree layer.',
+  draw(S) {
+    const P = [[3, .821, 'L4'], [10, .93, 'L5'], [32, .978, 'L6'], [100, .962, 'Full']];
+    const m = axisBox(60, 80), lx = v => m.l + Math.log10(v) / 2 * m.w, ly = v => m.t + m.h - (v - .75) / .25 * m.h;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    [.75, .8, .85, .9, .95, 1].forEach(v => { el('line', { x1: m.l, x2: m.l + m.w, y1: ly(v), y2: ly(v) }, gr); el('text', { x: m.l - 10, y: ly(v) + 4, 'text-anchor': 'end', text: v.toFixed(2) }, ax); });
+    [1, 3, 10, 30, 100].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: m.t, y2: m.t + m.h }, gr); el('text', { x: lx(v), y: m.t + m.h + 22, 'text-anchor': 'middle', text: v + '%' }, ax); });
+    el('text', { x: m.l + m.w / 2, y: m.t + m.h + 50, 'text-anchor': 'middle', 'font-size': 13, text: 'Share of observations kept (log scale)' }, ax);
+    el('text', { x: m.l - 40, y: m.t - 18, 'font-size': 13, text: 'Map-matching F1' }, ax);
+    el('rect', { x: m.l, y: ly(1), width: m.w, height: ly(.962 - .02) - ly(1), fill: 'rgba(186,160,86,.14)', class: 'fi', style: '--d:2.6s' });
+    el('text', { x: m.l + 8, y: ly(.962 - .02) - 6, 'font-size': 12, fill: '#8a7433', text: 'within 0.02 of the best: sufficient', class: 'fi', style: '--d:2.8s' });
+    el('path', { d: P.map((p, i) => (i ? 'L' : 'M') + lx(p[0]) + ',' + ly(p[1])).join(''), fill: 'none', stroke: C.blue, 'stroke-width': 3, pathLength: 1, class: 'draw', style: '--d:.3s;--t:2.2s' });
+    P.forEach((p, i) => { el('circle', { cx: lx(p[0]), cy: ly(p[1]), r: i === 2 ? 9 : 6, fill: i === 2 ? C.red : C.blue, stroke: '#fff', 'stroke-width': 2, class: 'pop', style: `--d:${.5 + i * .5}s` }); el('text', { x: lx(p[0]), y: ly(p[1]) - 16, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, fill: i === 2 ? C.red : C.navy, text: `${p[2]} · ${p[1].toFixed(3)}`, class: 'fi', style: `--d:${.6 + i * .5}s` }); });
+    key([{ c: C.blue, label: 'HMM F1 by layer' }, { dot: 1, c: C.red, label: 'PSL (Layer 6)' }]);
+  } },
+{ ch: 'psl', dur: 15000, title: 'Three networks',
+  card: `<div class="no"><b>10</b><span>Across networks</span></div><h2>Every network has its own sufficient depth</h2>
+  <p>Three real road networks and five classical matchers, same PM-Tree layers. Each curve is one matcher’s F1 as more layers are added.</p>
+  <p><b>Seattle</b> (dense GPS) saturates with 10% of its points; <b>Hof</b> (sparse GPS) by Layer 2–3; <b>Washington, DC</b> (LBS) needs about three-quarters.</p>`,
+  note: 'Mean F1 by PM-Tree layer and matcher on three real networks (100 m candidate radius; common network across engines).',
+  draw(S) {
+    const M = ['HMM', 'FMM', 'STMATCH', 'MM2-HMM', 'MM2-MDP'], MC = [C.blue, C.orange, C.green, C.red, C.gold];
+    const NETS = [
+      ['Seattle, WA · 7,531-pt GPS', 'Seattle road network (45,483 links)', [[3, 'L4', [.821, .954, .954, .915, .910]], [10, 'L5', [.930, .988, .988, .984, .962]], [32, 'L6', [.978, .984, .985, .984, .963]], [100, 'Full', [.962, null, .919, .975, .977]]]],
+      ['Hof, Germany · 50 GPS trips', 'Hof road network (4,318 links)', [[17, 'L1', [.722, .763, .797, .608, .686]], [39, 'L2', [.857, .929, .937, .806, .817]], [75, 'L3', [.887, .928, .945, .833, .835]], [100, 'Full', [.887, .924, .939, .831, .835]]]],
+      ['Washington, DC · 30 LBS trips', 'DC road network (127,450 links)', [[25, 'L2', [.840, .439, .850, .739, .830]], [54, 'L3', [.929, .683, .923, .886, .916]], [76, 'L4', [.964, .942, .926, .937, .939]], [100, 'Full', [.967, .904, .903, .946, .943]]]]];
+    const m = axisBox(70, 80, 40), pw = (m.w - 90) / 3;
+    NETS.forEach(([nm, net, rows], k) => {
+      const x0 = m.l + k * (pw + 45), lx = v => x0 + Math.log10(v) / 2 * pw, ly = v => m.t + m.h - (v - .4) / .6 * m.h, d0 = .3 + k * 3.2;
+      const gp = g({ class: 'fi', style: `--d:${d0}s` });
+      el('text', { x: x0, y: m.t - 34, 'font-size': 15, 'font-weight': 600, fill: C.navy, text: nm }, gp);
+      el('text', { x: x0, y: m.t - 16, 'font-size': 11.5, fill: '#8b94a3', text: net }, gp);
+      [.4, .6, .8, 1].forEach(v => { el('line', { x1: x0, x2: x0 + pw, y1: ly(v), y2: ly(v), stroke: '#ebe5d6' }, gp); if (!k) el('text', { x: x0 - 6, y: ly(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#5a6475', text: v.toFixed(1) }, gp); });
+      [1, 10, 100].forEach(v => el('text', { x: lx(v), y: m.t + m.h + 18, 'text-anchor': 'middle', 'font-size': 11, fill: '#5a6475', text: v + '%' }, gp));
+      rows.forEach(r => el('text', { x: lx(r[0]), y: m.t + m.h + 34, 'text-anchor': 'middle', 'font-size': 10.5, fill: '#8b94a3', text: r[1] }, gp));
+      M.forEach((mm, j) => {
+        const pts = rows.filter(r => r[2][j] != null).map(r => [lx(r[0]), ly(r[2][j])]);
+        el('path', { d: pts.map((p, i) => (i ? 'L' : 'M') + p.join(',')).join(''), fill: 'none', stroke: MC[j], 'stroke-width': 2.4, pathLength: 1, class: 'draw', style: `--d:${d0 + .3 + j * .25}s;--t:1.2s` });
+        pts.forEach(p => el('circle', { cx: p[0], cy: p[1], r: 3.5, fill: MC[j], class: 'pop', style: `--d:${d0 + 1.2 + j * .25}s` }));
+      });
+    });
+    el('text', { x: m.l + m.w / 2, y: m.t + m.h + 56, 'text-anchor': 'middle', 'font-size': 13, fill: '#364153', text: 'Share of observations kept (log scale) · y: map-matching F1' });
+    key(M.map((mm, j) => ({ c: MC[j], label: mm })));
+  } },
+{ ch: 'models', dur: 14000, title: 'Model dependence',
+  card: `<div class="no"><b>11</b><span>Inference models</span></div><h2>The right depth depends on the model</h2>
+  <p>Eight map-matching configurations get the <b>same</b> PM-Tree layers (simulated Sacramento, Δt = 10 s).</p>
+  <p>HMM, FMM and STMATCH <b>improve</b> at intermediate layers (FMM: 0.619 → 0.954). MM2 is already strong on full data and stays comparable at Layer 3. The learned matchers respond less consistently: DiffMM peaks at Layer 2.</p>`,
+  note: 'Full-trajectory F1 vs. best-layer F1 by matcher (simulated LBS, Δt = 10 s).',
+  draw(S) {
+    const rows = [['HMM', .899, .968, 'L3'], ['FMM', .619, .954, 'L3'], ['STMATCH', .740, .959, 'L3'], ['MM2-HMM', .970, .976, 'L3'], ['MM2-MDP (no prep.)', .988, .988, 'Full'], ['MM2-MDP (native)', .987, .987, 'L3'], ['DiffMM', .524, .812, 'L2'], ['DeepMM', .650, .652, 'L3']];
+    const m = axisBox(40, 70, 170), lx = v => m.l + (v - .4) / .6 * m.w, rh = m.h / rows.length;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    [.4, .5, .6, .7, .8, .9, 1].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: m.t, y2: m.t + m.h }, gr); el('text', { x: lx(v), y: m.t + m.h + 22, 'text-anchor': 'middle', text: v.toFixed(1) }, ax); });
+    el('text', { x: m.l + m.w / 2, y: m.t + m.h + 48, 'text-anchor': 'middle', 'font-size': 13, text: 'Map-matching F1' }, ax);
+    rows.forEach(([nm, a, b, lay], i) => {
+      const y = m.t + rh * (i + .5), d = .3 + i * .35, learned = i >= 6;
+      el('text', { x: m.l - 14, y: y + 5, 'text-anchor': 'end', 'font-size': 14, fill: learned ? C.orange : C.navy, text: nm, class: 'fi', style: `--d:${d}s` });
+      el('path', { d: `M${lx(a)},${y}L${lx(b)},${y}`, stroke: '#d8d0bd', 'stroke-width': 5, 'stroke-linecap': 'round', pathLength: 1, class: 'draw', style: `--d:${d + .2}s;--t:.8s` });
+      el('circle', { cx: lx(a), cy: y, r: 7, fill: '#9aa5b6', class: 'pop', style: `--d:${d}s` });
+      el('circle', { cx: lx(b), cy: y, r: 8, fill: C.blue, class: 'pop', style: `--d:${d + .8}s` });
+      el('text', { x: lx(Math.max(a, b)) + 14, y: y + 5, 'font-size': 12.5, fill: '#364153', text: `${b.toFixed(3)} (${lay})`, class: 'fi', style: `--d:${d + .9}s` });
+    });
+    key([{ dot: 1, c: '#9aa5b6', label: 'Full trajectory' }, { dot: 1, c: C.blue, label: 'Best PM-Tree layer' }]);
+  } },
+{ ch: 'models', dur: 12000, title: 'Runtime',
+  card: `<div class="no"><b>12</b><span>Efficiency</span></div><h2>Fewer points usually means faster, but not always</h2>
+  <p>At Layer 3 (47% of points), most classical matchers need only <b>39–57%</b> of their full runtime.</p>
+  <p><b>STMATCH</b> is the exception: wider gaps between kept points expand its transition search, so it takes <b>4.1×</b> its full runtime at its PSL (Layer 2) and 2.6× at Layer 3. Sufficiency and speed are separate questions.</p>`,
+  note: 'Inference time at the PSL (or best layer†) relative to the full trajectory.',
+  draw(S) {
+    const rows = [['HMM', 39.4], ['FMM', 49.7], ['MM2-HMM', 56.7], ['MM2-MDP (no prep.)', 51.8], ['MM2-MDP (native)', 54.1], ['DiffMM†', 14.7], ['DeepMM†', 78.3], ['STMATCH', 412.8]];
+    const m = axisBox(40, 70, 170), lx = v => m.l + Math.log10(v / 10) / Math.log10(50) * m.w, rh = m.h / rows.length;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    [10, 25, 50, 100, 200, 500].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: m.t, y2: m.t + m.h }, gr); el('text', { x: lx(v), y: m.t + m.h + 22, 'text-anchor': 'middle', text: v + '%' }, ax); });
+    el('line', { x1: lx(100), x2: lx(100), y1: m.t - 6, y2: m.t + m.h, stroke: C.navy, 'stroke-width': 2, 'stroke-dasharray': '5 4', class: 'fi' });
+    el('text', { x: lx(100) + 6, y: m.t - 10, 'font-size': 12, fill: C.navy, text: 'full-trajectory runtime', class: 'fi' });
+    el('text', { x: m.l + m.w / 2, y: m.t + m.h + 48, 'text-anchor': 'middle', 'font-size': 13, text: 'Runtime relative to full trajectory (log scale)' }, ax);
+    rows.forEach(([nm, v], i) => {
+      const y = m.t + rh * (i + .5), d = .3 + i * .3, slow = v > 100, x0 = lx(Math.min(v, 100)), x1 = lx(Math.max(v, 100));
+      el('text', { x: m.l - 14, y: y + 5, 'text-anchor': 'end', 'font-size': 14, fill: slow ? C.red : C.navy, text: nm, class: 'fi', style: `--d:${d}s` });
+      el('rect', { x: x0, y: y - 10, width: x1 - x0, height: 20, rx: 5, fill: slow ? C.red : C.green, opacity: .85, class: 'fi', style: `--d:${d + .2}s` });
+      el('text', { x: slow ? x1 + 8 : x0 - 8, y: y + 5, 'text-anchor': slow ? 'start' : 'end', 'font-size': 12.5, 'font-weight': 700, fill: slow ? C.red : C.green, text: v + '%', class: 'fi', style: `--d:${d + .5}s` });
+    });
+    key([{ c: C.green, label: 'Faster than full' }, { c: C.red, label: 'Slower than full' }]);
+  } },
+{ ch: 'net', dur: 13000, title: 'Link volumes',
+  card: `<div class="no"><b>13</b><span>Network level</span></div><h2>Fewer points, better link volumes</h2>
+  <p>With ground-truth routes in Sacramento, full-trajectory matching <b>overestimates</b> link traversals by 30%: noisy points create spurious detours.</p>
+  <p><b>Layer 3</b> keeps 34% of the observations and brings the volume ratio from <b>1.30 to 1.03</b> and JSD from <b>0.080 to 0.020</b>, using 39% of the inference time.</p>`,
+  note: 'Link-volume agreement with ground truth (682 simulated trips, m = 4). JSD: lower is better.',
+  draw(S) {
+    const rows = [['Δt 5 s', .128, .014, 19], ['Δt 10 s, s 0.5', .016, .011, 34], ['Δt 10 s', .080, .020, 34], ['Δt 10 s, s 2', .235, .050, 34], ['Δt 30 s', .044, .039, 81], ['Δt 60 s', .044, .044, 100], ['Δt 120 s', .080, .093, 84]];
+    const m = axisBox(50, 80), gw = m.w / rows.length, ly = v => m.t + m.h - v / .25 * m.h;
+    const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
+    [0, .05, .1, .15, .2, .25].forEach(v => { el('line', { x1: m.l, x2: m.l + m.w, y1: ly(v), y2: ly(v) }, gr); el('text', { x: m.l - 10, y: ly(v) + 4, 'text-anchor': 'end', text: v.toFixed(2) }, ax); });
+    el('text', { x: m.l - 40, y: m.t - 18, 'font-size': 13, text: 'JSD vs. true link volumes' }, ax);
+    rows.forEach(([nm, a, b, kept], i) => {
+      const x = m.l + i * gw, bw = gw * .32, d = .3 + i * .3, hi = i === 2;
+      if (hi) el('rect', { x: x + 2, y: m.t - 4, width: gw - 4, height: m.h + 50, rx: 10, fill: 'rgba(186,160,86,.13)', class: 'fi', style: '--d:2.8s' });
+      el('rect', { x: x + gw * .14, y: ly(a), width: bw, height: m.t + m.h - ly(a), rx: 3, fill: '#9aa5b6', class: 'grow', style: `--d:${d}s` });
+      el('rect', { x: x + gw * .14 + bw + 4, y: ly(b), width: bw, height: m.t + m.h - ly(b), rx: 3, fill: C.blue, class: 'grow', style: `--d:${d + .3}s` });
+      el('text', { x: x + gw / 2, y: m.t + m.h + 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#364153', text: nm, class: 'fi', style: `--d:${d}s` });
+      el('text', { x: x + gw / 2, y: m.t + m.h + 37, 'text-anchor': 'middle', 'font-size': 11, fill: '#8b94a3', text: `kept ${kept}%`, class: 'fi', style: `--d:${d}s` });
+    });
+    key([{ c: '#9aa5b6', label: 'Full trajectories' }, { c: C.blue, label: 'Best PM-Tree layer' }]);
+  } },
+{ ch: 'net', dur: 24000, title: 'Sacramento volumes',
+  card: `<div class="no"><b>14</b><span>City network I · Sacramento</span></div><h2>Watch link volumes converge, then overshoot</h2>
+  <p>682 simulated trips on the Sacramento network, matched at each PM-Tree layer and compared with the <b>true</b> link volumes. <b style="color:var(--red)">Red</b> links carry too many traversals, <b style="color:var(--sky)">blue</b> too few.</p>
+  <div class="stats" id="sacst"></div>
+  <p class="src">Layer 3 keeps 34% of observations; full trajectories overestimate by 30%.</p>`,
+  note: 'Link volumes on the Sacramento network (simulated LBS, Δt = 10 s, s = 1, m = 4): truth, cumulative Layers 1–4, full trajectories.',
+  draw(S) {
+    const ST = [{ i: 0, name: 'True link volumes', sub: '37,063 traversals on 6,135 links', r: 1, e: 0, m: 0 },
+      { i: 1, name: 'Up to Layer 1', sub: 'vs. truth', diff: 1, r: 1.237, e: .489, m: .252 }, { i: 2, name: 'Up to Layer 2', sub: 'vs. truth', diff: 1, r: 1.032, e: .122, m: .091 },
+      { i: 3, name: 'Up to Layer 3 · 34% of points', sub: 'vs. truth', diff: 1, r: 1.032, e: .054, m: .023 }, { i: 4, name: 'Up to Layer 4', sub: 'vs. truth', diff: 1, r: 1.243, e: .262, m: .019 },
+      { i: 5, name: 'Full trajectories', sub: 'vs. truth', diff: 1, r: 1.303, e: .323, m: .020 }];
+    cityScene(S, CITY.sac, { states: ST, per: 3800, ref: 0, base: C.navy, wmax: 6,
+      onState: st => statTiles('sacst', `<div><strong>${st.r.toFixed(2)}</strong><small>volume ratio (→ 1)</small></div><div><strong style="color:var(--red)">${Math.round(st.e * 100)}%</strong><small>excess traversals</small></div><div><strong style="color:var(--sky)">${Math.round(st.m * 100)}%</strong><small>missing traversals</small></div>`) });
+    key([{ c: C.navy, label: 'Within 15% of truth' }, { c: C.red, label: 'Excess (too many)' }, { c: C.sky, label: 'Missing (too few)' }, { dot: 1, c: C.navy, label: 'Flow on busiest links' }]);
+  } },
+{ ch: 'net', dur: 24000, title: 'Philadelphia volumes',
+  card: `<div class="no"><b>15</b><span>City network II · Philadelphia</span></div><h2>A week of city traffic, layer by layer</h2>
+  <p>89,376 real LBS trips (3.6 M observations) on the Philadelphia County network. With no ground truth, full-trajectory matching is the reference.</p>
+  <div class="stats" id="phlst"></div>
+  <p><b>Layer 1</b> (11% of points) already outlines the corridors; <b>Layer 3</b> (57%) covers 47,782 of 47,919 segments and cuts matching time by <b>42%</b>.</p>`,
+  note: 'Philadelphia County, 13–19 January 2020: link volumes from full trajectories and cumulative PM-Tree Layers 1–4 (links with ≥ 30 trips shown).',
+  draw(S) {
+    const tot = [10483744, 6311245, 8095021, 9491741, 10265300], seg = [47919, 46644, 47440, 47782, 47881], kept = ['100%', '11%', '–', '57%', '–'];
+    const ST = [{ i: 0, name: 'Full trajectories (reference)' }, { i: 1, name: 'Up to Layer 1 · 11% of points', diff: 1 }, { i: 2, name: 'Up to Layer 2', diff: 1 }, { i: 3, name: 'Up to Layer 3 · 57% of points', diff: 1 }, { i: 4, name: 'Up to Layer 4', diff: 1 }, { i: 0, name: 'Full trajectories (reference)' }]
+      .map(s0 => ({ ...s0, sub: `${fmt(seg[s0.i])} segments · ${Math.round(tot[s0.i] / tot[0] * 100)}% of full link traversals` }));
+    cityScene(S, CITY.phl, { states: ST, per: 3800, ref: 0, base: C.navy, wmax: 5,
+      onState: st => statTiles('phlst', `<div><strong>${kept[st.i] === '–' ? 'L' + st.i : kept[st.i]}</strong><small>${kept[st.i] === '–' ? 'PM-Tree layer' : 'observations kept'}</small></div><div><strong>${fmt(seg[st.i])}</strong><small>road segments covered</small></div><div><strong>${Math.round(tot[st.i] / tot[0] * 100)}%</strong><small>of full link traversals</small></div>`) });
+    key([{ c: C.navy, label: 'Within 15% of full' }, { c: C.red, label: 'More than full' }, { c: C.sky, label: 'Less than full' }]);
+  } },
+{ ch: 'end', dur: 22000, title: 'Implications',
+  card: `<div class="no"><b>16</b><span>Implications</span></div><h2>Sufficient depth depends on data, models and tasks</h2>
+  <p><b>Task-adaptive processing:</b> match trajectory depth to downstream needs.</p>
+  <p><b>Scalable mobility analytics:</b> reduce computation while preserving key information.</p>
+  <p><b>Model-aware representation:</b> choose the depth with the inference model in mind; the most accurate layer is not always the fastest.</p>`,
+  note: 'Ruohan Li, Xin (Bruce) Wu, Chenfeng Xiong · Villanova University.',
+  draw(S) {
+    const P = projector(TR.bounds, mapBox());
+    bctx.globalAlpha = .55; drawNet(P); bctx.globalAlpha = 1;
+    const pts = TR.pts.map(p => P(p));
+    TR.layers.slice(0, 3).forEach((l, k) => strokeLine(bctx, l.map(i => pts[i]), { lineWidth: 2.4, strokeStyle: LAYER[k], globalAlpha: .35 }));
+    const fl = makeFlow([TR.truth.map(P)], { n: 6, speed: 90, color: C.navy, r: 3, alpha: .6 });
+    S.fx = (t, dt) => { fadeFx(.15); fl(fctx, dt); };
+    const bx = mapBox(), o = $('outro'); o.style.left = (bx.x + 10) + 'px'; o.style.width = (bx.w - 20) + 'px'; o.style.top = (bx.y + 10) + 'px';
+    o.classList.add('on');
+    key([]);
+  } }
+];
+
+// ---------- player ----------
+const TOTAL = SC.reduce((s, x) => s + x.dur, 0);
+const startOf = i => SC.slice(0, i).reduce((s, x) => s + x.dur, 0);
+const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+let cur = 0, playing = !reduce(), sceneT = 0, last = 0, S = {};
+const rail = $('rail'), tl = $('tl');
+CH.forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.ch = c.id; b.innerHTML = `<span class="n">${i + 1}</span>${c.name}`; b.onclick = () => go(SC.findIndex(s => s.ch === c.id)); rail.appendChild(b); });
+SC.forEach((s, i) => { const sp = document.createElement('span'); sp.style.flex = s.dur; sp.title = `${i + 1}. ${s.title}`; sp.innerHTML = '<i></i>'; sp.onclick = () => go(i); tl.appendChild(sp); });
+function render() {
+  resize(); $('outro').classList.remove('on');
+  bctx.clearRect(0, 0, W, H); fctx.clearRect(0, 0, W, H);
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  S = {}; SC[cur].draw(S);
+  if (reduce()) { const tq = location.search.match(/[?&]t=(\d+)/); if (S.frame) S.frame(tq ? +tq[1] : SC[cur].dur); if (S.fx) for (let k = 0; k < 30; k++) S.fx(9000 + k * 60, 60); }
+}
+function go(i) {
+  cur = (i + SC.length) % SC.length; sceneT = 0;
+  const s = SC[cur];
+  $('card').innerHTML = s.card; $('note').textContent = s.note;
+  [...rail.children].forEach(b => b.classList.toggle('on', b.dataset.ch === s.ch));
+  [...tl.children].forEach((sp, j) => { sp.classList.toggle('done', j < cur); sp.querySelector('i').style.width = j < cur ? '100%' : '0'; });
+  const on = rail.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  render();
+  $('clock').textContent = mmss(startOf(cur)) + ' / ' + mmss(TOTAL);
+  history.replaceState(null, '', location.pathname + location.search + '#' + (cur + 1));
+}
+function loop(now) {
+  const dt = Math.min(64, now - (last || now)); last = now;
+  if (!reduce()) {
+    if (playing) sceneT += dt;
+    if (S.frame) S.frame(sceneT);
+    if (S.fx) S.fx(sceneT, playing ? dt : 0);
+    if (playing) {
+      const s = SC[cur];
+      tl.children[cur].querySelector('i').style.width = Math.min(100, sceneT / s.dur * 100) + '%';
+      $('clock').textContent = mmss(startOf(cur) + Math.min(sceneT, s.dur)) + ' / ' + mmss(TOTAL);
+      if (sceneT >= s.dur) go(cur + 1);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+function setPlaying(p) {
+  playing = p;
+  $('play').setAttribute('aria-label', p ? 'Pause' : 'Play');
+  $('playicon').setAttribute('d', p ? 'M4 3h3v10H4zM9 3h3v10H9z' : 'M5 3v10l7-5z');
+  $('app').classList.toggle('paused', !p);
+}
+$('play').onclick = () => setPlaying(!playing);
+$('next').onclick = () => go(cur + 1);
+$('prev').onclick = () => go(cur - 1);
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'ArrowRight') go(cur + 1);
+  else if (e.key === 'ArrowLeft') go(cur - 1);
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'f' || e.key === 'F') $('full').click();
+});
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { sceneT = 0; render(); }, 200); });
+const h0 = parseInt((location.hash.match(/\d+/) || [1])[0], 10);
+go(Math.min(Math.max(h0, 1), SC.length) - 1);
+setPlaying(playing);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
