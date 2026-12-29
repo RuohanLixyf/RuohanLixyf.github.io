@@ -2400,14 +2400,31 @@ redirect_from:
     </script>
   </section>
 
-  <section class="hs hs--about" aria-labelledby="about-me-heading">
+  <!-- TRB 2027 temporary promotion: delete this block after the meeting -->
+<style>
+.trb-promo{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:.6rem .8rem;margin:0 0 1.2rem;}
+.trb-promo__tag{font-family:"Source Serif 4","Source Serif Pro",Georgia,serif;font-size:.9rem;font-weight:700;color:#0b1f44;}
+.trb-promo__btn{display:inline-flex;align-items:center;gap:.45rem;padding:.42rem 1rem;border:1px solid rgba(50,140,230,.32);border-radius:999px;background:#fff;color:#1557b0!important;font-size:.85rem;font-weight:700;text-decoration:none!important;white-space:nowrap;animation:trbBreath 2.8s ease-in-out infinite;transition:background-color .18s,transform .18s;}
+.trb-promo__btn--alt{animation-delay:1.4s;}
+.trb-promo__btn:hover{background:rgba(50,140,230,.08);transform:translateY(-1px);animation-play-state:paused;}
+.trb-promo__btn .dot{width:7px;height:7px;border-radius:50%;background:#1b6fe0;animation:trbDot 1.4s ease-in-out infinite alternate;}
+@keyframes trbBreath{0%,100%{box-shadow:0 0 0 0 rgba(27,111,224,.35);}50%{box-shadow:0 0 0 8px rgba(27,111,224,0);border-color:rgba(27,111,224,.7);}}
+@keyframes trbDot{from{opacity:.3}to{opacity:1}}
+@media (max-width:600px){.trb-promo{gap:.5rem;}.trb-promo__tag{flex-basis:100%;font-size:.85rem;}.trb-promo__btn{flex:1 1 0;justify-content:center;padding:.5rem .7rem;font-size:.82rem;}}
+@media (prefers-reduced-motion:reduce){.trb-promo__btn,.trb-promo__btn .dot{animation:none;}}
+</style>
+<div class="trb-promo" role="navigation" aria-label="TRB 2027 poster demos">
+  <span class="trb-promo__tag">TRB 2027 · Poster demos</span>
+  <a class="trb-promo__btn" href="/pm-tree/"><span class="dot"></span>PM-Tree &rarr;</a>
+  <a class="trb-promo__btn trb-promo__btn--alt" href="/connector-usage/"><span class="dot"></span>Connector Usage &rarr;</a>
+</div>
+<section class="hs hs--about" aria-labelledby="about-me-heading">
     <div class="am-grid">
       <div class="am-text">
         <h2 class="hs-title" id="about-me-heading">About Me</h2>
         <p>Hi! I'm Ruohan! My research focuses on <strong>human mobility modeling, mobility data analytics, and computational methods</strong>. I enjoy developing algorithms such as <strong>Sup-HMM, PM-Tree, and HSMM-T</strong>, and building <a href="/novamatch/"><strong>NovaMatch</strong></a>, an integrated framework for large-scale mobility data processing, map matching, network representation, and analytics.</p>
         <p>I aim to bridge methodological research with real-world transportation challenges. Through projects supported by <strong>FHWA/USDOT, VDOT, DVRPC, and PennDOT</strong>, I have contributed to applied mobility research and transportation planning. My experience also includes real-world airport traffic simulation and analysis using <strong>VISSIM</strong>.</p>
-        <p>My work includes <strong>two first-author publications in IEEE Transactions on Intelligent Transportation Systems</strong>, with <strong>five additional first-author manuscripts under review</strong>.  My doctoral research, <em>From Observations to Mobility Representations</em>, explores overlooked challenges and limitations in mobility data, with the goal of developing <span style="color: #2474C7; font-weight: normal;">robust, interpretable, and trustworthy methods</span> for transportation and urban analysis.</p>
-      </div>
+        <p>My work includes <strong>two first-author publications in IEEE Transactions on Intelligent Transportation Systems</strong>, with <strong>five additional first-author manuscripts under review</strong>.  My doctoral research, <em>From Observations to Mobility Representations</em>, explores overlooked challenges and limitations in mobility data, with the goal of developing <span style="color: #2474C7; font-weight: normal;">robust, interpretable, and trustworthy methods</span> for transportation and urban analysis.</p>      </div>
       <a class="am-logo" href="/novamatch/" aria-label="Open NovaMatch"><img src="/images/NovaMatch%20log.png" alt="NovaMatch logo"></a>
     </div>
   </section>
