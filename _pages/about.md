@@ -2402,29 +2402,40 @@ redirect_from:
 
   <!-- TRB 2027 temporary promotion: delete this block after the meeting -->
 <style>
-.trb-promo{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .75rem;margin:0 0 1.3rem;}
-.trb-promo__tag{display:inline-flex;align-items:center;gap:.4rem;font-family:"Source Serif 4","Source Serif Pro",Georgia,serif;font-size:.92rem;font-weight:700;color:#0b1f44;}
-.trb-promo__tag::before{content:"";width:3px;height:1.05em;border-radius:2px;background:#1b6fe0;}
-.trb-promo__btn{position:relative;display:inline-flex;align-items:center;gap:.5rem;padding:.48rem 1.05rem .48rem .9rem;border-radius:999px;background:linear-gradient(135deg,#1557b0 0%,#1b6fe0 100%);color:#fff!important;font-size:.86rem;font-weight:700;letter-spacing:.01em;text-decoration:none!important;white-space:nowrap;box-shadow:0 2px 8px rgba(21,87,176,.22);animation:trbBreath 3s ease-in-out infinite;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;}
+.trb-wrap{margin:-.35rem 0 1.1rem;}
+.trb-promo{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .5rem;}
+.trb-promo__tag{display:inline-flex;align-items:center;gap:.35rem;font-family:"Source Serif 4","Source Serif Pro",Georgia,serif;font-size:.8rem;font-weight:700;color:#0b1f44;}
+.trb-promo__tag::before{content:"";width:3px;height:1em;border-radius:2px;background:#1b6fe0;}
+.trb-promo__btn{display:inline-flex;align-items:center;gap:.38rem;padding:.26rem .75rem .26rem .62rem;border-radius:999px;background:linear-gradient(135deg,#1557b0,#1b6fe0);color:#fff!important;font-size:.74rem;font-weight:700;line-height:1.3;text-decoration:none!important;white-space:nowrap;box-shadow:0 1px 5px rgba(21,87,176,.22);animation:trbBreath 3s ease-in-out infinite;transition:transform .2s,box-shadow .2s,filter .2s;}
 .trb-promo__btn--alt{animation-delay:1.5s;}
-.trb-promo__btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 8px 20px rgba(21,87,176,.32);animation-play-state:paused;}
-.trb-promo__btn:focus-visible{outline:2px solid #1b6fe0;outline-offset:3px;}
-.trb-promo__btn .dot{position:relative;width:7px;height:7px;border-radius:50%;background:#fff;}
+.trb-promo__btn:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:0 6px 14px rgba(21,87,176,.3);animation-play-state:paused;}
+.trb-promo__btn:focus-visible{outline:2px solid #1b6fe0;outline-offset:2px;}
+.trb-promo__btn .dot{position:relative;width:6px;height:6px;border-radius:50%;background:#fff;}
 .trb-promo__btn .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;animation:trbPing 1.8s ease-out infinite;}
-.trb-promo__btn .arr{display:inline-block;transition:transform .2s ease;}
-.trb-promo__btn:hover .arr{transform:translateX(3px);}
-@keyframes trbBreath{0%,100%{box-shadow:0 2px 8px rgba(21,87,176,.22),0 0 0 0 rgba(27,111,224,.35);}50%{box-shadow:0 2px 8px rgba(21,87,176,.22),0 0 0 7px rgba(27,111,224,0);}}
-@keyframes trbPing{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.6);opacity:0}}
-@media (max-width:600px){.trb-promo{gap:.5rem;}.trb-promo__tag{flex-basis:100%;font-size:.86rem;}.trb-promo__btn{flex:1 1 0;justify-content:center;padding:.55rem .6rem;font-size:.82rem;}}
-@media (prefers-reduced-motion:reduce){.trb-promo__btn,.trb-promo__btn .dot::after{animation:none;}}
+.trb-promo__btn .arr{display:inline-block;transition:transform .2s;}
+.trb-promo__btn:hover .arr{transform:translateX(2px);}
+.trb-ticker{margin-top:.3rem;overflow:hidden;white-space:nowrap;font-size:.7rem;line-height:1.4;color:rgba(10,42,102,.72);-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);}
+.trb-ticker__track{display:inline-flex;animation:trbScroll 45s linear infinite;}
+.trb-ticker:hover .trb-ticker__track{animation-play-state:paused;}
+.trb-ticker__item{display:inline-flex;align-items:center;gap:.3rem;padding-right:2.2rem;}
+.trb-ticker__item b{color:#1557b0;font-weight:700;}
+.trb-ticker__item svg{width:12px;height:12px;flex:none;fill:#1b6fe0;}
+@keyframes trbBreath{0%,100%{box-shadow:0 1px 5px rgba(21,87,176,.22),0 0 0 0 rgba(27,111,224,.35);}50%{box-shadow:0 1px 5px rgba(21,87,176,.22),0 0 0 6px rgba(27,111,224,0);}}
+@keyframes trbPing{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.5);opacity:0}}
+@keyframes trbScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (max-width:600px){.trb-promo__tag{flex-basis:100%;}.trb-promo__btn{flex:1 1 0;justify-content:center;}.trb-ticker__track{animation-duration:35s;}}
+@media (prefers-reduced-motion:reduce){.trb-promo__btn,.trb-promo__btn .dot::after,.trb-ticker__track{animation:none;}.trb-ticker{white-space:normal;}}
 </style>
 
 <section class="hs hs--about" aria-labelledby="about-me-heading">
+    <div class="trb-wrap">
     <div class="trb-promo" role="navigation" aria-label="TRB 2027 poster demos">
   <span class="trb-promo__tag">TRB 2027 · Poster demos</span>
   <a class="trb-promo__btn" href="/pm-tree/"><span class="dot"></span>PM-Tree demo <span class="arr" aria-hidden="true">&rarr;</span></a>
   <a class="trb-promo__btn trb-promo__btn--alt" href="/connector-usage/"><span class="dot"></span>Connector Usage demo <span class="arr" aria-hidden="true">&rarr;</span></a>
 </div>
+    <div class="trb-ticker" aria-label="TRB 2027 presentations"><div class="trb-ticker__track"><span class="trb-ticker__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><b>How Much of a Trajectory Is Needed? PM-Tree: Priority-Guided Hierarchical Trajectory Representation</b> · TRBAM-27-04953 · Tue, Jan 12, 2027, 10:30 AM–12:15 PM · Poster Session 3084 · Traffic Monitoring, Sensing, and Trajectory Data</span><span class="trb-ticker__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><b>Do Observed Trips Follow Zone Connector Assumptions? Empirical Evidence on Path-Level Inference Bias in Regional Planning Models</b> · TRBAM-27-05626 · Tue, Jan 12, 2027, 10:30 AM–12:15 PM · Poster Session 3085 · Network Estimation, Forecasting, Calibration, and Validation</span><span aria-hidden="true" style="display:inline-flex"><span class="trb-ticker__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><b>How Much of a Trajectory Is Needed? PM-Tree: Priority-Guided Hierarchical Trajectory Representation</b> · TRBAM-27-04953 · Tue, Jan 12, 2027, 10:30 AM–12:15 PM · Poster Session 3084 · Traffic Monitoring, Sensing, and Trajectory Data</span><span class="trb-ticker__item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><b>Do Observed Trips Follow Zone Connector Assumptions? Empirical Evidence on Path-Level Inference Bias in Regional Planning Models</b> · TRBAM-27-05626 · Tue, Jan 12, 2027, 10:30 AM–12:15 PM · Poster Session 3085 · Network Estimation, Forecasting, Calibration, and Validation</span></span></div></div>
+    </div>
     <div class="am-grid">
       <div class="am-text">
         <h2 class="hs-title" id="about-me-heading">About Me</h2>
