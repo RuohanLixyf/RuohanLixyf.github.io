@@ -2402,23 +2402,28 @@ redirect_from:
 
   <!-- TRB 2027 temporary promotion: delete this block after the meeting -->
 <style>
-.trb-promo{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:.6rem .8rem;margin:0 0 1.2rem;}
-.trb-promo__tag{font-family:"Source Serif 4","Source Serif Pro",Georgia,serif;font-size:.9rem;font-weight:700;color:#0b1f44;}
-.trb-promo__btn{display:inline-flex;align-items:center;gap:.45rem;padding:.42rem 1rem;border:1px solid #1557b0;border-radius:999px;background:#1557b0;color:#fff!important;font-size:.85rem;font-weight:700;text-decoration:none!important;white-space:nowrap;animation:trbBreath 2.8s ease-in-out infinite;transition:background-color .18s,transform .18s;}
-.trb-promo__btn--alt{animation-delay:1.4s;}
-.trb-promo__btn:hover{background:#1b6fe0;transform:translateY(-1px);animation-play-state:paused;}
-.trb-promo__btn .dot{width:7px;height:7px;border-radius:50%;background:#fff;animation:trbDot 1.4s ease-in-out infinite alternate;}
-@keyframes trbBreath{0%,100%{box-shadow:0 0 0 0 rgba(27,111,224,.35);}50%{box-shadow:0 0 0 8px rgba(27,111,224,0);}}
-@keyframes trbDot{from{opacity:.3}to{opacity:1}}
-@media (max-width:600px){.trb-promo{gap:.5rem;}.trb-promo__tag{flex-basis:100%;font-size:.85rem;}.trb-promo__btn{flex:1 1 0;justify-content:center;padding:.5rem .7rem;font-size:.82rem;}}
-@media (prefers-reduced-motion:reduce){.trb-promo__btn,.trb-promo__btn .dot{animation:none;}}
+.trb-promo{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem .75rem;margin:0 0 1.3rem;}
+.trb-promo__tag{display:inline-flex;align-items:center;gap:.4rem;font-family:"Source Serif 4","Source Serif Pro",Georgia,serif;font-size:.92rem;font-weight:700;color:#0b1f44;}
+.trb-promo__tag::before{content:"";width:3px;height:1.05em;border-radius:2px;background:#1b6fe0;}
+.trb-promo__btn{position:relative;display:inline-flex;align-items:center;gap:.5rem;padding:.48rem 1.05rem .48rem .9rem;border-radius:999px;background:linear-gradient(135deg,#1557b0 0%,#1b6fe0 100%);color:#fff!important;font-size:.86rem;font-weight:700;letter-spacing:.01em;text-decoration:none!important;white-space:nowrap;box-shadow:0 2px 8px rgba(21,87,176,.22);animation:trbBreath 3s ease-in-out infinite;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;}
+.trb-promo__btn--alt{animation-delay:1.5s;}
+.trb-promo__btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 8px 20px rgba(21,87,176,.32);animation-play-state:paused;}
+.trb-promo__btn:focus-visible{outline:2px solid #1b6fe0;outline-offset:3px;}
+.trb-promo__btn .dot{position:relative;width:7px;height:7px;border-radius:50%;background:#fff;}
+.trb-promo__btn .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;animation:trbPing 1.8s ease-out infinite;}
+.trb-promo__btn .arr{display:inline-block;transition:transform .2s ease;}
+.trb-promo__btn:hover .arr{transform:translateX(3px);}
+@keyframes trbBreath{0%,100%{box-shadow:0 2px 8px rgba(21,87,176,.22),0 0 0 0 rgba(27,111,224,.35);}50%{box-shadow:0 2px 8px rgba(21,87,176,.22),0 0 0 7px rgba(27,111,224,0);}}
+@keyframes trbPing{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.6);opacity:0}}
+@media (max-width:600px){.trb-promo{gap:.5rem;}.trb-promo__tag{flex-basis:100%;font-size:.86rem;}.trb-promo__btn{flex:1 1 0;justify-content:center;padding:.55rem .6rem;font-size:.82rem;}}
+@media (prefers-reduced-motion:reduce){.trb-promo__btn,.trb-promo__btn .dot::after{animation:none;}}
 </style>
 
 <section class="hs hs--about" aria-labelledby="about-me-heading">
     <div class="trb-promo" role="navigation" aria-label="TRB 2027 poster demos">
   <span class="trb-promo__tag">TRB 2027 · Poster demos</span>
-  <a class="trb-promo__btn" href="/pm-tree/"><span class="dot"></span>PM-Tree &rarr;</a>
-  <a class="trb-promo__btn trb-promo__btn--alt" href="/connector-usage/"><span class="dot"></span>Connector Usage &rarr;</a>
+  <a class="trb-promo__btn" href="/pm-tree/"><span class="dot"></span>PM-Tree demo <span class="arr" aria-hidden="true">&rarr;</span></a>
+  <a class="trb-promo__btn trb-promo__btn--alt" href="/connector-usage/"><span class="dot"></span>Connector Usage demo <span class="arr" aria-hidden="true">&rarr;</span></a>
 </div>
     <div class="am-grid">
       <div class="am-text">
