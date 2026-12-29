@@ -156,6 +156,8 @@ html.compact .outro .nm { font-size: 11px; } html.compact .outro .sub, html.comp
 
 <script src="data.js"></script>
 <script src="city.js"></script>
+<script src="ds.js"></script>
+<script src="dens.js"></script>
 <script>
 (() => {
 'use strict';
@@ -319,12 +321,74 @@ function cityScene(S, c, o) {
   const fl = makeFlow(top, { n: 500, speed: 70, color: C.navy, r: 1.6, alpha: .55 });
   S.fx = (t, dt) => { fadeFx(.2); fl(fctx, dt); };
 }
+
+// stacked planes: observation density (top) over map-matched link volumes (bottom)
+function stackScene(S, c, dn, o) {
+  const d = decCity(c), b = mapBox(), cp = compact();
+  const lat0 = (c.b[1] + c.b[3]) / 2, asp = (c.b[3] - c.b[1]) / ((c.b[2] - c.b[0]) * Math.cos(lat0 * Math.PI / 180));
+  const sq = .42, sk = .62, gap = cp ? 26 : 46, lblW = cp ? 0 : 190;
+  let MW = Math.min((b.w - lblW) / (1 + sk * asp * 1.0), (b.h - gap - 20) / (2 * sq * asp));
+  const MH = MW * asp, ph = MH * sq, x0 = b.x + (b.w - lblW - MW * (1 + sk * asp)) / 2 + sk * MH, y0 = b.y + (b.h - 2 * ph - gap) / 2;
+  const planes = [{ y: y0 }, { y: y0 + ph + gap }];
+  const P = projector(c.b, { x: 0, y: 0, w: MW, h: MH });
+  const mk = () => { const cv = document.createElement('canvas'); cv.width = Math.ceil(MW * DPR); cv.height = Math.ceil(MH * DPR); const x = cv.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); return [cv, x]; };
+  const [netC, nx] = mk(); nx.strokeStyle = '#d9d3c4'; nx.lineWidth = .6; nx.beginPath(); for (const p of d.net) p.forEach((q, i) => { const a = P(q); i ? nx.lineTo(...a) : nx.moveTo(...a); }); nx.stroke();
+  const [topC, tx] = mk(), [botC, bx] = mk();
+  const px = d.links.map(l => ({ p: l.p.map(P), v: l.v })), vmax = Math.max(...px.map(l => Math.max(...l.v)));
+  const A = dn.a, cells = []; for (let i = 0; i < A.length; i += 6) { const X = dn.o[0] + A[i] * dn.c[0], Y = dn.o[1] + A[i + 1] * dn.c[1], p1 = P([X, Y + dn.c[1]]), p2 = P([X + dn.c[0], Y]); cells.push({ x: p1[0], y: p1[1], w: p2[0] - p1[0] + .4, h: p2[1] - p1[1] + .4, n: [A[i + 2], A[i + 3], A[i + 4], A[i + 5]] }); }
+  const nmax = Math.log1p(Math.max(...cells.map(q => q.n[0])));
+  const ramp = u => `rgba(${Math.round(196 - 187 * u)},${Math.round(206 - 154 * u)},${Math.round(222 - 120 * u)},${(.25 + .75 * u).toFixed(3)})`;
+  const shape = y => { const p = [[x0, y], [x0 + MW, y], [x0 + MW - sk * MH, y + ph], [x0 - sk * MH, y + ph]]; return p; };
+  // labels
+  const L1 = el('text', { x: b.x + b.w - lblW + 10, y: planes[0].y + ph * .45, 'font-size': 15, class: 'serif', fill: C.navy, text: '' });
+  const L1s = el('text', { x: b.x + b.w - lblW + 10, y: planes[0].y + ph * .45 + 20, 'font-size': 12, fill: '#5a6475', text: 'observation density (cells)' });
+  const L2 = el('text', { x: b.x + b.w - lblW + 10, y: planes[1].y + ph * .45, 'font-size': 15, class: 'serif', fill: C.navy, text: 'Map-matched volumes' });
+  const L2s = el('text', { x: b.x + b.w - lblW + 10, y: planes[1].y + ph * .45 + 20, 'font-size': 12, fill: '#5a6475', text: '' });
+  if (cp) [L1, L1s, L2, L2s].forEach(e => e.setAttribute('display', 'none'));
+  const per = o.per, n = o.states.length; let last = '';
+  S.frame = t => {
+    const u = Math.min(n - 1, t / per), a = Math.floor(u), f = ease((u - a) * per / 900), bb = Math.min(n - 1, a + 1), key = a + ':' + f.toFixed(2);
+    if (key === last) return; last = key;
+    const ia = o.states[a].i, ib = o.states[bb].i, da = o.dmap[ia], db = o.dmap[ib];
+    // top: density
+    tx.clearRect(0, 0, MW, MH);
+    for (const q of cells) { const va = da < 0 ? 0 : q.n[da], vb = db < 0 ? 0 : q.n[db], v = va + (vb - va) * f; if (v <= 0) continue; tx.fillStyle = ramp(Math.log1p(v) / nmax); tx.fillRect(q.x, q.y, q.w, q.h); }
+    // bottom: links
+    bx.clearRect(0, 0, MW, MH); bx.drawImage(netC, 0, 0, MW, MH); bx.lineCap = 'round';
+    for (const l of px) { const v = l.v[ia] + (l.v[ib] - l.v[ia]) * f; if (v <= 0) continue; const r = l.v[0], dv = v - r, st = o.states[f > .5 ? bb : a];
+      bx.strokeStyle = !st.diff || Math.abs(dv) < .15 * Math.max(r, 1) ? C.navy : dv > 0 ? C.red : C.sky; bx.globalAlpha = .25 + .65 * Math.sqrt(v / vmax); bx.lineWidth = .4 + o.wmax * Math.sqrt(v / vmax);
+      bx.beginPath(); l.p.forEach((q, i) => i ? bx.lineTo(q[0], q[1]) : bx.moveTo(q[0], q[1])); bx.stroke(); }
+    bx.globalAlpha = 1;
+    // compose
+    bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H);
+    // connectors between planes
+    const s0 = shape(planes[0].y), s1 = shape(planes[1].y);
+    bctx.save(); bctx.strokeStyle = 'rgba(9,52,102,.18)'; bctx.setLineDash([4, 5]); bctx.beginPath(); for (let k = 0; k < 4; k++) { bctx.moveTo(...s0[k]); bctx.lineTo(...s1[k]); } bctx.stroke(); bctx.restore();
+    [[s1, botC, planes[1].y], [s0, topC, planes[0].y]].forEach(([sh, cv, y]) => {
+      bctx.save(); bctx.fillStyle = 'rgba(255,255,255,.72)'; bctx.shadowColor = 'rgba(9,52,102,.10)'; bctx.shadowBlur = 18; bctx.shadowOffsetY = 6;
+      bctx.beginPath(); sh.forEach((p, k) => k ? bctx.lineTo(...p) : bctx.moveTo(...p)); bctx.closePath(); bctx.fill(); bctx.restore();
+      bctx.save(); bctx.setTransform(DPR, 0, -sk * DPR, sq * DPR, x0 * DPR, y * DPR); bctx.drawImage(cv, 0, 0, MW, MH); bctx.restore();
+    });
+    const st = o.states[f > .5 ? bb : a], ds = o.dmap[st.i];
+    L1.textContent = ds < 0 ? 'Layer 1 · density grid not available' : st.name.replace(' (reference)', ''); L2s.textContent = st.sub || '';
+    o.onState && o.onState(st);
+  };
+  const top = px.slice().sort((x, y) => Math.max(...y.v) - Math.max(...x.v)).slice(0, 300).map(l => l.p);
+  const fl = makeFlow(top, { n: 360, speed: 50, color: C.navy, r: 1.3, alpha: .6 });
+  S.fx = (t, dt) => { fadeFx(.22); fctx.save(); fctx.setTransform(DPR, 0, -sk * DPR, sq * DPR, x0 * DPR, planes[1].y * DPR); fl(fctx, dt); fctx.restore(); };
+}
 function offscreenNet(lines) { const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR; const x = c.getContext('2d'); x.setTransform(DPR, 0, 0, DPR, 0, 0); x.strokeStyle = '#d9d3c4'; x.lineWidth = .7; x.beginPath(); for (const p of lines) p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); return c; }
 function statTiles(id, html) { const e = $(id); if (e && e.innerHTML !== html) e.innerHTML = html; }
 
+
+// ---------- dataset panels ----------
+const DSR = window.PM_DS;
+function decDS(a) { const o = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([x / 1e4, y / 1e4]); } return o; }
+function partial(pts, L, u) { const d = L[L.length - 1] * u, o = [pts[0]]; for (let i = 1; i < pts.length; i++) { if (L[i] <= d) { o.push(pts[i]); continue; } const f = (d - L[i - 1]) / ((L[i] - L[i - 1]) || 1); o.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]); break; } return o; }
+
 // ---------- chapters & scenes ----------
 const CH = [{ id: 'q', name: 'The question' }, { id: 'prio', name: 'Priority' }, { id: 'build', name: 'Building PM-Tree' }, { id: 'layers', name: 'Layers' },
-  { id: 'data', name: 'Data & models' }, { id: 'psl', name: 'How much is enough' }, { id: 'models', name: 'Models' }, { id: 'net', name: 'Network level' }, { id: 'end', name: 'Implications' }];
+  { id: 'data', name: 'Data' }, { id: 'mm', name: 'Matchers' }, { id: 'psl', name: 'How much is enough' }, { id: 'models', name: 'Models' }, { id: 'net', name: 'Network level' }, { id: 'end', name: 'Implications' }];
 
 const SC = [
 { ch: 'q', dur: 13000, title: 'A flat trajectory',
@@ -469,43 +533,73 @@ const SC = [
     S.fx = (t, dt) => { fadeFx(.15); fl(fctx, dt); };
     key(L.map((l, k) => ({ c: LAYER[k], label: `Layer ${k + 1}: ${l.length} points` })).concat([{ c: 'rgba(9,52,102,.25)', label: 'True route' }]));
   } },
-{ ch: 'data', dur: 16000, title: 'Datasets & matchers',
-  card: `<div class="no"><b>07</b><span>Experiment setting</span></div><h2>Five road networks, eight matchers</h2>
-  <p>Map matching is the probing task: each PM-Tree layer is matched and scored against labelled routes. The datasets cover dense GPS, sparse GPS, real LBS and simulated LBS, from a single trip to a city-wide week.</p>
-  <p>The matchers span <b>HMM</b>, <b>MDP</b> and <b>deep-learning</b> families, all given the same layers.</p>`,
-  note: 'Datasets and map-matching configurations evaluated in the paper.',
+{ ch: 'data', dur: 18000, title: 'Datasets & networks',
+  card: `<div class="no"><b>07</b><span>Experiment setting · data</span></div><h2>Five road networks</h2>
+  <p>The datasets cover <b>dense GPS</b>, <b>sparse real LBS</b>, <b>simulated LBS</b> with ground truth, and a <b>city-wide week</b> of unlabelled LBS trips.</p>
+  <p>Each panel draws its road network and the labelled (or matched) routes travelled on it.</p>`,
+  note: 'Road networks from OpenStreetMap; Seattle, Washington DC and Hof show labelled ground-truth routes, Sacramento a simulated trip, Philadelphia the busiest matched links. No raw observations are shown.',
   draw(S) {
-    const DS = [['Seattle, WA', 'Real GPS · labelled', '1 trajectory', '7,531 points · 80.5 km', '45,483 links'],
-      ['Washington, DC', 'Real LBS · labelled', '30 trajectories', '3,246 points · 23.8 km avg', '127,450 links'],
-      ['Hof, Germany', 'Real GPS · labelled', '50 trajectories', '2,937 points · 3.0 km avg', '4,318 links'],
-      ['Sacramento, CA', 'Simulated LBS · ground truth', '682 trips · Δt 5–120 s', 'noise ×0.5–2 · m = 2–8', '148,518 links'],
-      ['Philadelphia, PA', 'Real LBS · unlabelled, city scale', '89,376 trips · 7 days', '3.6 M points', 'county network']];
-    const MF = [['HMM-based', C.blue, ['HMM', 'FMM', 'STMATCH', 'MM2-HMM']], ['MDP-based', C.gold, ['MM2-MDP', 'MM2-MDP + prep.']], ['Deep learning', C.orange, ['DiffMM', 'DeepMM']]];
-    const b = mapBox(40), cols = compact() ? 3 : 5, cw = (b.w - (cols - 1) * 14) / cols, ch = Math.min(150, b.h * .38);
-    el('text', { x: b.x, y: b.y + 16, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Datasets' });
+    const DS = [
+      { k: 'sea', n: 'Seattle, WA', t: 'Real GPS · labelled', s: '1 trajectory · 7,531 pts · 80.5 km', c: C.blue },
+      { k: 'dc', n: 'Washington, DC', t: 'Real LBS · labelled', s: '30 trajectories · 23.8 km avg', c: C.blue },
+      { k: 'hof', n: 'Hof, Germany', t: 'Real GPS · labelled', s: '50 trajectories · 3.0 km avg', c: C.blue },
+      { k: 'sac', n: 'Sacramento, CA', t: 'Simulated LBS · ground truth', s: '682 trips · 148,518 links', c: C.gold },
+      { k: 'phl', n: 'Philadelphia, PA', t: 'Real LBS · unlabelled, city scale', s: '89,376 trips · 7 days · 3.6 M pts', c: C.red }];
+    const b0 = mapBox(30), b = compact() ? b0 : { ...b0, y: b0.y + 26, h: b0.h - 26 }, cols = 3, gap = 12, cw = (b.w - (cols - 1) * gap) / cols, chh = (b.h - gap) / 2, hd = compact() ? 34 : 50;
+    const netc = document.createElement('canvas'); netc.width = W * DPR; netc.height = H * DPR; const nx = netc.getContext('2d'); nx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const routes = [];
     DS.forEach((d, i) => {
-      const x = b.x + (i % cols) * (cw + 14), y = b.y + 30 + Math.floor(i / cols) * (ch + 12), gg = g({ class: 'pop', style: `--d:${.3 + i * .35}s` });
-      el('rect', { x, y, width: cw, height: ch, rx: 12, fill: '#fff', stroke: '#e4ddcc' }, gg);
-      el('rect', { x, y, width: 5, height: ch, rx: 2, fill: i === 3 ? C.gold : i === 4 ? C.red : C.blue }, gg);
-      el('text', { x: x + 16, y: y + 28, 'font-size': 15.5, 'font-weight': 700, fill: C.navy, text: d[0] }, gg);
-      el('text', { x: x + 16, y: y + 48, 'font-size': 12, fill: i === 3 ? '#8a7433' : i === 4 ? C.red : C.blue, text: d[1] }, gg);
-      d.slice(2).forEach((t, j) => el('text', { x: x + 16, y: y + 76 + j * 21, 'font-size': 12.5, fill: '#364153', text: t }, gg));
+      const x = b.x + (i % cols) * (cw + gap), y = b.y + Math.floor(i / cols) * (chh + gap), box = { x: x + 8, y: y + hd, w: cw - 16, h: chh - hd - 8 };
+      const gg = g({ class: 'pop', style: `--d:${.2 + i * .3}s` });
+      el('rect', { x, y, width: cw, height: chh, rx: 12, fill: 'rgba(255,255,255,.55)', stroke: '#e4ddcc' }, gg);
+      el('rect', { x, y: y + 10, width: 4, height: hd - 20, rx: 2, fill: d.c }, gg);
+      el('text', { x: x + 14, y: y + (compact() ? 15 : 20), 'font-size': compact() ? 11.5 : 14.5, 'font-weight': 700, fill: C.navy, text: d.n }, gg);
+      el('text', { x: x + 14, y: y + (compact() ? 28 : 37), 'font-size': compact() ? 9 : 11.5, fill: d.c === C.gold ? '#8a7433' : d.c, text: d.t + (compact() ? '' : ' · ' + d.s) }, gg);
+      let net, paths, bounds;
+      if (d.k === 'sac' || d.k === 'phl') {
+        const c = CITY[d.k], dd = decCity(c); bounds = c.b; net = d.k === 'sac' ? D.net : dd.net.map(p => [1, p]);
+        if (d.k === 'sac') paths = [TR.truth];
+        else { const vi = dd.links[0].v.length - 1; paths = dd.links.slice().sort((p, q) => q.v[vi] - p.v[vi]).slice(0, 1500).map(l => l.p); }
+      } else { const r = DSR[d.k]; bounds = r.bounds; net = r.net.map(a => [a[0], decDS(a.slice(1))]); paths = r.paths.map(decDS); }
+      if (d.k === 'sac') { const xs = TR.truth.map(p => p[0]), ys = TR.truth.map(p => p[1]), px = (Math.max(...xs) - Math.min(...xs)) * .6, py = (Math.max(...ys) - Math.min(...ys)) * .6; bounds = [Math.min(...xs) - px, Math.min(...ys) - py, Math.max(...xs) + px, Math.max(...ys) + py]; }
+      const P = projector(bounds, box);
+      nx.save(); nx.beginPath(); nx.rect(x + 1, y + hd - 4, cw - 2, chh - hd + 3); nx.clip();
+      for (const rk of [2, 1, 0]) { nx.strokeStyle = rk === 0 ? '#a7b0bf' : rk === 1 ? '#c4cbd6' : '#dcd6c8'; nx.lineWidth = rk === 0 ? 1.6 : rk === 1 ? .9 : .5; nx.beginPath(); for (const [k, p] of net) if (k === rk) p.forEach((q, j) => { const a = P(q); j ? nx.lineTo(...a) : nx.moveTo(...a); }); nx.stroke(); }
+      nx.restore();
+      paths.forEach((pa, j) => { const pts = pa.map(P), L = [0]; for (let m = 1; m < pts.length; m++) L.push(L[m - 1] + Math.hypot(pts[m][0] - pts[m - 1][0], pts[m][1] - pts[m - 1][1])); routes.push({ pts, L, clip: [x + 1, y + hd - 4, cw - 2, chh - hd + 3], c: d.c, d0: .6 + i * .5 + (d.k === 'phl' ? j * .0015 : j * .35), w: d.k === 'phl' ? .9 : 2.4 }); });
     });
-    const y0 = b.y + 30 + Math.ceil(DS.length / cols) * (ch + 12) + 34;
-    el('text', { x: b.x, y: y0 - 14, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Map-matching models', style: '--d:2.2s' });
+    const draw = t => {
+      bctx.clearRect(0, 0, W, H); bctx.drawImage(netc, 0, 0, W, H);
+      for (const r of routes) { const u = ease((t / 1000 - r.d0) / 3); if (u <= 0) continue; bctx.save(); bctx.beginPath(); bctx.rect(...r.clip); bctx.clip(); strokeLine(bctx, partial(r.pts, r.L, u), { lineWidth: r.w, strokeStyle: r.c, lineCap: 'round', lineJoin: 'round', globalAlpha: .85 }); bctx.restore(); }
+    };
+    S.frame = draw; if (STATIC) { draw(1e9); S.frame = null; }
+    const fl = makeFlow(routes.filter(r => r.w > 1).map(r => r.pts), { n: 60, speed: 45, color: C.navy, r: 2.2 });
+    S.fx = (t, dt) => { fadeFx(.18); if (t > 4000) fl(fctx, dt); };
+    key([{ c: C.blue, label: 'Labelled real routes' }, { c: C.gold, label: 'Simulated ground truth' }, { c: C.red, label: 'Busiest matched links' }]);
+  } },
+{ ch: 'mm', dur: 13000, title: 'Map-matching models',
+  card: `<div class="no"><b>08</b><span>Experiment setting · models</span></div><h2>Eight matchers, three families</h2>
+  <p>Map matching is the probing task: every PM-Tree layer is matched and scored against labelled routes.</p>
+  <p>The matchers span <b>HMM</b>, <b>MDP</b> and <b>deep-learning</b> families, all given exactly the same layers, so differences come from the model, not the input.</p>`,
+  note: 'Map-matching configurations evaluated in the paper.',
+  draw(S) {
+    const b = mapBox(40);
+    const MF = [['HMM-based', C.blue, ['HMM', 'FMM', 'STMATCH', 'MM2-HMM']], ['MDP-based', C.gold, ['MM2-MDP', 'MM2-MDP + prep.']], ['Deep learning', C.orange, ['DiffMM', 'DeepMM']]];
+    const y0 = b.y + Math.max(60, b.h * .3);
+    el('text', { x: b.x, y: y0 - 14, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Map-matching models', style: '--d:.2s' });
     let x = b.x;
     MF.forEach(([fam, col, ms], k) => {
-      const w = (b.w - 28) * ms.length / 8, gg = g({ class: 'fi', style: `--d:${2.5 + k * .6}s` });
-      el('rect', { x, y: y0, width: w, height: 34, rx: 8, fill: col }, gg);
-      el('text', { x: x + 12, y: y0 + 22, 'font-size': 13.5, 'font-weight': 700, fill: '#fff', text: fam }, gg);
-      ms.forEach((mm, j) => { const bw = w / ms.length; el('rect', { x: x + j * bw + 2, y: y0 + 42, width: bw - 4, height: 38, rx: 8, fill: '#fff', stroke: col, 'stroke-width': 1.5 }, gg); el('text', { x: x + j * bw + bw / 2, y: y0 + 66, 'text-anchor': 'middle', 'font-size': 12.5, fill: C.navy, text: mm }, gg); });
+      const w = (b.w - 28) * ms.length / 8, gg = g({ class: 'fi', style: `--d:${.5 + k * .7}s` });
+      el('rect', { x, y: y0, width: w, height: 40, rx: 8, fill: col }, gg);
+      el('text', { x: x + 12, y: y0 + 26, 'font-size': 15, 'font-weight': 700, fill: '#fff', text: fam }, gg);
+      ms.forEach((mm, j) => { const bw = w / ms.length; el('rect', { x: x + j * bw + 2, y: y0 + 50, width: bw - 4, height: 52, rx: 8, fill: '#fff', stroke: col, 'stroke-width': 1.5 }, gg); el('text', { x: x + j * bw + bw / 2, y: y0 + 81, 'text-anchor': 'middle', 'font-size': 14, fill: C.navy, text: mm }, gg); });
       x += w + 14;
     });
-    el('text', { x: b.x, y: y0 + 108, 'font-size': 12.5, fill: '#5a6475', class: 'fi', style: '--d:4.5s', text: 'Selection baselines at the same point budget: random, fixed-time, fixed-distance, Douglas–Peucker, flat accuracy-priority.' });
+    el('text', { x: b.x, y: y0 + 140, 'font-size': 13.5, fill: '#5a6475', class: 'fi', style: '--d:2.8s', text: 'Selection baselines at the same point budget: random, fixed-time, fixed-distance, Douglas–Peucker, flat accuracy-priority.' });
     key([]);
   } },
 { ch: 'psl', dur: 14000, title: 'Performance-Sufficient Layer',
-  card: `<div class="no"><b>08</b><span>Sufficiency</span></div><h2>The shallowest layer that is good enough</h2>
+  card: `<div class="no"><b>09</b><span>Sufficiency</span></div><h2>The shallowest layer that is good enough</h2>
   <p>The <b>Performance-Sufficient Layer (PSL)</b> is the first layer whose map-matching F1 is within <b>δ = 0.02</b> of the best layer and at least <b>0.85</b>.</p>
   <p>Across the four datasets, HMM reaches its PSL at <b>Layers 3–6</b> while keeping <b>32–76%</b> of the points, and cuts runtime by <b>36–61%</b>.</p>`,
   note: 'PSL summary (HMM, candidate radius 100 m). Sacramento: simulated LBS, 682 trips, Δt = 10 s, s = 1, m = 4.',
@@ -528,7 +622,7 @@ const SC = [
     key([{ dot: 1, c: '#9aa5b6', label: 'F1 with all points' }, { dot: 1, c: C.red, label: 'F1 at the PSL' }]);
   } },
 { ch: 'psl', dur: 13000, title: 'Seattle layer curve',
-  card: `<div class="no"><b>09</b><span>Diminishing returns</span></div><h2>A dense GPS trace needs a third of its points</h2>
+  card: `<div class="no"><b>10</b><span>Diminishing returns</span></div><h2>A dense GPS trace needs a third of its points</h2>
   <p>On the 7,531-point Seattle trajectory, F1 reaches <b>0.82 with 3%</b> of the points (Layer 4) and <b>0.93 with 10%</b> (Layer 5).</p>
   <p>At Layer 6, <b>32%</b> of the points give F1 <b>0.978</b>, slightly <b>above</b> the full trajectory (0.962), while HMM runtime drops by 56%.</p>`,
   note: 'Seattle (single dense GPS trajectory), HMM map matching F1 by PM-Tree layer.',
@@ -547,7 +641,7 @@ const SC = [
     key([{ c: C.blue, label: 'HMM F1 by layer' }, { dot: 1, c: C.red, label: 'PSL (Layer 6)' }]);
   } },
 { ch: 'psl', dur: 15000, title: 'Three networks',
-  card: `<div class="no"><b>10</b><span>Across networks</span></div><h2>Every network has its own sufficient depth</h2>
+  card: `<div class="no"><b>11</b><span>Across networks</span></div><h2>Every network has its own sufficient depth</h2>
   <p>Three real road networks and five classical matchers, same PM-Tree layers. Each curve is one matcher’s F1 as more layers are added.</p>
   <p><b>Seattle</b> (dense GPS) saturates with 10% of its points; <b>Hof</b> (sparse GPS) by Layer 2–3; <b>Washington, DC</b> (LBS) needs about three-quarters.</p>`,
   note: 'Mean F1 by PM-Tree layer and matcher on three real networks (100 m candidate radius; common network across engines).',
@@ -576,7 +670,7 @@ const SC = [
     key(M.map((mm, j) => ({ c: MC[j], label: mm })));
   } },
 { ch: 'models', dur: 14000, title: 'Model dependence',
-  card: `<div class="no"><b>11</b><span>Inference models</span></div><h2>The right depth depends on the model</h2>
+  card: `<div class="no"><b>12</b><span>Inference models</span></div><h2>The right depth depends on the model</h2>
   <p>Eight map-matching configurations get the <b>same</b> PM-Tree layers (simulated Sacramento, Δt = 10 s).</p>
   <p>HMM, FMM and STMATCH <b>improve</b> at intermediate layers (FMM: 0.619 → 0.954). MM2 is already strong on full data and stays comparable at Layer 3. The learned matchers respond less consistently: DiffMM peaks at Layer 2.</p>`,
   note: 'Full-trajectory F1 vs. best-layer F1 by matcher (simulated LBS, Δt = 10 s).',
@@ -597,7 +691,7 @@ const SC = [
     key([{ dot: 1, c: '#9aa5b6', label: 'Full trajectory' }, { dot: 1, c: C.blue, label: 'Best PM-Tree layer' }]);
   } },
 { ch: 'models', dur: 12000, title: 'Runtime',
-  card: `<div class="no"><b>12</b><span>Efficiency</span></div><h2>Fewer points usually means faster, but not always</h2>
+  card: `<div class="no"><b>13</b><span>Efficiency</span></div><h2>Fewer points usually means faster, but not always</h2>
   <p>At Layer 3 (47% of points), most classical matchers need only <b>39–57%</b> of their full runtime.</p>
   <p><b>STMATCH</b> is the exception: wider gaps between kept points expand its transition search, so it takes <b>4.1×</b> its full runtime at its PSL (Layer 2) and 2.6× at Layer 3. Sufficiency and speed are separate questions.</p>`,
   note: 'Inference time at the PSL (or best layer†) relative to the full trajectory.',
@@ -618,7 +712,7 @@ const SC = [
     key([{ c: C.green, label: 'Faster than full' }, { c: C.red, label: 'Slower than full' }]);
   } },
 { ch: 'net', dur: 13000, title: 'Link volumes',
-  card: `<div class="no"><b>13</b><span>Network level</span></div><h2>Fewer points, better link volumes</h2>
+  card: `<div class="no"><b>14</b><span>Network level</span></div><h2>Fewer points, better link volumes</h2>
   <p>With ground-truth routes in Sacramento, full-trajectory matching <b>overestimates</b> link traversals by 30%: noisy points create spurious detours.</p>
   <p><b>Layer 3</b> keeps 34% of the observations and brings the volume ratio from <b>1.30 to 1.03</b> and JSD from <b>0.080 to 0.020</b>, using 39% of the inference time.</p>`,
   note: 'Link-volume agreement with ground truth (682 simulated trips, m = 4). JSD: lower is better.',
@@ -639,7 +733,7 @@ const SC = [
     key([{ c: '#9aa5b6', label: 'Full trajectories' }, { c: C.blue, label: 'Best PM-Tree layer' }]);
   } },
 { ch: 'net', dur: 24000, title: 'Sacramento volumes',
-  card: `<div class="no"><b>14</b><span>City network I · Sacramento</span></div><h2>Watch link volumes converge, then overshoot</h2>
+  card: `<div class="no"><b>15</b><span>City network I · Sacramento</span></div><h2>Watch link volumes converge, then overshoot</h2>
   <p>682 simulated trips on the Sacramento network, matched at each PM-Tree layer and compared with the <b>true</b> link volumes. <b style="color:var(--red)">Red</b> links carry too many traversals, <b style="color:var(--sky)">blue</b> too few.</p>
   <div class="stats" id="sacst"></div>
   <p class="src">Layer 3 keeps 34% of observations; full trajectories overestimate by 30%.</p>`,
@@ -654,7 +748,7 @@ const SC = [
     key([{ c: C.navy, label: 'Within 15% of truth' }, { c: C.red, label: 'Excess (too many)' }, { c: C.sky, label: 'Missing (too few)' }, { dot: 1, c: C.navy, label: 'Flow on busiest links' }]);
   } },
 { ch: 'net', dur: 24000, title: 'Philadelphia volumes',
-  card: `<div class="no"><b>15</b><span>City network II · Philadelphia</span></div><h2>A week of city traffic, layer by layer</h2>
+  card: `<div class="no"><b>16</b><span>City network II · Philadelphia</span></div><h2>A week of city traffic, layer by layer</h2>
   <p>89,376 real LBS trips (3.6 M observations) on the Philadelphia County network. With no ground truth, full-trajectory matching is the reference.</p>
   <div class="stats" id="phlst"></div>
   <p><b>Layer 1</b> (11% of points) already outlines the corridors; <b>Layer 3</b> (57%) covers 47,782 of 47,919 segments and cuts matching time by <b>42%</b>.</p>`,
@@ -663,12 +757,12 @@ const SC = [
     const tot = [10483744, 6311245, 8095021, 9491741, 10265300], seg = [47919, 46644, 47440, 47782, 47881], kept = ['100%', '11%', '–', '57%', '–'];
     const ST = [{ i: 0, name: 'Full trajectories (reference)' }, { i: 1, name: 'Up to Layer 1 · 11% of points', diff: 1 }, { i: 2, name: 'Up to Layer 2', diff: 1 }, { i: 3, name: 'Up to Layer 3 · 57% of points', diff: 1 }, { i: 4, name: 'Up to Layer 4', diff: 1 }, { i: 0, name: 'Full trajectories (reference)' }]
       .map(s0 => ({ ...s0, sub: `${fmt(seg[s0.i])} segments · ${Math.round(tot[s0.i] / tot[0] * 100)}% of full link traversals` }));
-    cityScene(S, CITY.phl, { states: ST, per: 3800, ref: 0, base: C.navy, wmax: 5,
+    stackScene(S, CITY.phl, window.PM_DENS, { states: ST, per: 3800, dmap: [0, -1, 1, 2, 3], wmax: 4,
       onState: st => statTiles('phlst', `<div><strong>${kept[st.i] === '–' ? 'L' + st.i : kept[st.i]}</strong><small>${kept[st.i] === '–' ? 'PM-Tree layer' : 'observations kept'}</small></div><div><strong>${fmt(seg[st.i])}</strong><small>road segments covered</small></div><div><strong>${Math.round(tot[st.i] / tot[0] * 100)}%</strong><small>of full link traversals</small></div>`) });
     key([{ c: C.navy, label: 'Within 15% of full' }, { c: C.red, label: 'More than full' }, { c: C.sky, label: 'Less than full' }]);
   } },
 { ch: 'end', dur: 22000, title: 'Implications',
-  card: `<div class="no"><b>16</b><span>Implications</span></div><h2>Sufficient depth depends on data, models and tasks</h2>
+  card: `<div class="no"><b>17</b><span>Implications</span></div><h2>Sufficient depth depends on data, models and tasks</h2>
   <p><b>Task-adaptive processing:</b> match trajectory depth to downstream needs.</p>
   <p><b>Scalable mobility analytics:</b> reduce computation while preserving key information.</p>
   <p><b>Model-aware representation:</b> choose the depth with the inference model in mind; the most accurate layer is not always the fastest.</p>`,
