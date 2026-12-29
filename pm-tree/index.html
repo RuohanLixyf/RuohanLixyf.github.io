@@ -116,11 +116,15 @@ html.static .outro .who, html.static .outro p, html.static .outro .quote, html.s
 .ttl .me i { width: 6px; height: 6px; border-radius: 50%; background: #32B5FF; box-shadow: 0 0 0 3px rgba(50,181,255,.22); }
 .ttl .au { display: none; }
 html.compact .ttl .au { display: inline; font-family: var(--sans, inherit); font-size: 10.5px; font-weight: 400; color: var(--muted); margin-left: .5rem; white-space: nowrap; }
+html.compact .key { top: auto; bottom: .4rem; right: .6rem; padding: .3rem .45rem; font-size: 9px; gap: .15rem; border-radius: 8px; }
+html.compact .key .ln { width: 12px; height: 3px; } html.compact .key .dt { width: 7px; height: 7px; }
+html.compact .key:empty { display: none; }
+.key:empty { display: none; }
 html.compact .top { padding: .3rem 2.2rem .3rem .8rem; gap: .6rem; }
 html.compact .ttl { flex: 1 1 auto; }
 html.compact .mark { width: 28px; height: 28px; }
 html.compact .ttl h1 { font-size: .9rem; }
-html.compact .ttl p, html.compact .hint, html.compact .key, html.compact .note, html.compact .clock { display: none; }
+html.compact .ttl p, html.compact .hint, html.compact .note, html.compact .clock { display: none; }
 html.compact .top nav.logos img { height: 28px; }
 html.compact .rail { padding: .2rem .8rem; } html.compact .rail button { padding: .15rem .5rem; font-size: 11px; }
 html.compact .card { left: .5rem; top: .5rem; width: 12rem; max-height: calc(100% - 1.2rem); padding: .7rem .8rem; gap: .4rem; border-radius: 12px; }
