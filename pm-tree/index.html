@@ -90,6 +90,13 @@ html.static .fi, html.static .pop, html.static .draw, html.static .grow, html.st
 .outro { position: absolute; display: none; flex-direction: column; gap: .8rem; align-items: center; }
 .outro.on { display: flex; }
 .outro .quote { text-align: center; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 18px; padding: .8rem 2rem; font-family: var(--serif); font-size: clamp(1.4rem, 2.6vw, 2.3rem); line-height: 1.2; display: flex; flex-direction: column; animation: up .7s both; }
+.outro .hl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; max-width: 52rem; width: 100%; }
+.outro .hl div { background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 14px; padding: .75rem .9rem; display: flex; flex-direction: column; gap: .3rem; box-shadow: 0 6px 18px rgba(9,52,102,.06); opacity: 0; animation: up .6s forwards; }
+.outro .hl div:nth-child(1) { animation-delay: .9s; } .outro .hl div:nth-child(2) { animation-delay: 1.2s; } .outro .hl div:nth-child(3) { animation-delay: 1.5s; } .outro .hl div:nth-child(4) { animation-delay: 1.8s; }
+.outro .hl b { font-family: var(--serif); font-weight: 400; font-size: clamp(1.3rem, 2.2vw, 1.9rem); color: var(--blue); line-height: 1.05; white-space: nowrap; }
+.outro .hl span { font-size: 12.5px; line-height: 1.4; color: #364153; }
+.outro .hl strong { color: var(--ink); }
+html.compact .outro .hl { gap: .35rem; } html.compact .outro .hl div { padding: .4rem .5rem; } html.compact .outro .hl b { font-size: 1rem; } html.compact .outro .hl span { font-size: 9.5px; }
 .outro .quote em { font-style: normal; color: var(--blue); }
 .outro .who { display: flex; gap: 1.2rem; align-items: center; background: rgba(255,255,255,.95); border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.3rem; max-width: 36rem; box-shadow: 0 8px 22px rgba(9,52,102,.07); opacity: 0; animation: up .6s 2.5s forwards; }
 .outro .who img { height: 5rem; width: auto; flex: none; }
@@ -97,7 +104,8 @@ html.static .fi, html.static .pop, html.static .draw, html.static .grow, html.st
 .outro .nm { font-weight: 600; font-size: 14px; }
 .outro .sub { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 .outro p { margin: 0; max-width: 36rem; text-align: center; color: var(--muted); font-size: 12.5px; line-height: 1.5; background: rgba(255,255,255,.9); border-radius: 10px; padding: .5rem .75rem; opacity: 0; animation: up .6s 3.2s forwards; }
-html.static .outro .who, html.static .outro p, html.static .outro .quote { animation: none; opacity: 1; }
+html.static .outro .who, html.static .outro p, html.static .outro .quote, html.static .outro .hl div { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .outro .hl div, .outro .who, .outro p { animation: none; opacity: 1; } }
 /* phones: force landscape + compact layout (desktop untouched) */
 @media (max-width: 900px) and (orientation: portrait) {
   html, body { overflow: hidden; }
@@ -139,6 +147,12 @@ html.compact .outro .nm { font-size: 11px; } html.compact .outro .sub, html.comp
     <div class="note" id="note"></div>
     <div class="outro" id="outro">
       <div class="quote"><span>Select the trajectory depth your task needs,</span><em>not every point you collected.</em></div>
+      <div class="hl">
+        <div><b>32%</b><span>of the points reach F1 <strong>0.978</strong>, above the full trajectory's 0.962 (Seattle)</span></div>
+        <div><b>L3–L6</b><span>Performance-Sufficient Layer across four datasets, keeping 32–76% of points</span></div>
+        <div><b>36–61%</b><span>less map-matching runtime at the PSL</span></div>
+        <div><b>1.30 → 1.03</b><span>link-volume ratio with only 34% of points (Sacramento)</span></div>
+      </div>
       <div class="who"><img src="img/novamatch.png" alt="NovaMatch"><img src="img/villanova.png" alt="Villanova University"><div><span class="nm">NovaMatch · Villanova University</span><span class="sub">Department of Civil and Environmental Engineering · NovaMobility Lab<br>Ruohan Li, Xin (Bruce) Wu, Chenfeng Xiong</span></div></div>
       <p>To be presented at the TRB 2027 Annual Meeting (poster TRBAM-27-04953). The trajectory shown in the map scenes is simulated LBS data.</p>
     </div>
