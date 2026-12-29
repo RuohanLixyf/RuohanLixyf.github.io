@@ -588,7 +588,7 @@ const SC = [
   note: 'Map-matching configurations evaluated in the paper.',
   draw(S) {
     const b = mapBox(40);
-    const MF = [['HMM-based', C.blue, ['HMM', 'FMM', 'STMATCH', 'MM2-HMM']], ['MDP-based', C.gold, ['MM2-MDP', 'MM2-MDP + prep.']], ['Deep learning', C.orange, ['DiffMM', 'DeepMM']]];
+    const MF = [['HMM-based', C.blue, ['HMM (NovaMatch)', 'FMM', 'STMATCH', 'MM2-HMM']], ['MDP-based', C.gold, ['MM2-MDP', 'MM2-MDP + prep.']], ['Deep learning', C.orange, ['DiffMM', 'DeepMM']]];
     const cp = compact(), colW = Math.min(240, (b.w - 40) / 3), gx = (b.w - colW * 3) / 2.5, bh = cp ? 30 : 46, gy = cp ? 6 : 10, y0 = b.y + (cp ? 30 : 60);
     el('text', { x: b.x, y: y0 - 20, 'font-size': 16, class: 'serif fi', fill: C.navy, text: 'Map-matching models', style: '--d:.2s' });
     MF.forEach(([fam, col, ms], k) => {
@@ -653,7 +653,7 @@ const SC = [
   <p><b>Seattle</b> (dense GPS) saturates with 10% of its points; <b>Hof</b> (sparse GPS) by Layer 2–3; <b>Washington, DC</b> (LBS) needs about three-quarters.</p>`,
   note: 'Mean F1 by PM-Tree layer and matcher on three real networks (100 m candidate radius; common network across engines).',
   draw(S) {
-    const M = ['HMM', 'FMM', 'STMATCH', 'MM2-HMM', 'MM2-MDP'], MC = [C.blue, C.orange, C.green, C.red, C.gold];
+    const M = ['HMM (NovaMatch)', 'FMM', 'STMATCH', 'MM2-HMM', 'MM2-MDP'], MC = [C.blue, C.orange, C.green, C.red, C.gold];
     const NETS = [
       ['Seattle, WA · 7,531-pt GPS', 'Seattle road network (45,483 links)', [[3, 'L4', [.821, .954, .954, .915, .910]], [10, 'L5', [.930, .988, .988, .984, .962]], [32, 'L6', [.978, .984, .985, .984, .963]], [100, 'Full', [.962, null, .919, .975, .977]]]],
       ['Hof, Germany · 50 GPS trips', 'Hof road network (4,318 links)', [[17, 'L1', [.722, .763, .797, .608, .686]], [39, 'L2', [.857, .929, .937, .806, .817]], [75, 'L3', [.887, .928, .945, .833, .835]], [100, 'Full', [.887, .924, .939, .831, .835]]]],
