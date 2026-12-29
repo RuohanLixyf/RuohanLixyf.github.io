@@ -116,7 +116,7 @@ html.static .outro .who, html.static .outro p, html.static .outro .quote, html.s
 .ttl .me i { width: 6px; height: 6px; border-radius: 50%; background: #32B5FF; box-shadow: 0 0 0 3px rgba(50,181,255,.22); }
 .ttl .au { display: none; }
 html.compact .ttl .au { display: inline; font-family: var(--sans, inherit); font-size: 10.5px; font-weight: 400; color: var(--muted); margin-left: .5rem; white-space: nowrap; }
-html.compact .key { top: auto; bottom: .4rem; right: .6rem; padding: .3rem .45rem; font-size: 9px; gap: .15rem; border-radius: 8px; }
+html.compact .key, html.compact .key.br { top: auto; bottom: .3rem; right: .5rem; left: 13.1rem; flex-direction: row; flex-wrap: wrap; column-gap: .7rem; box-shadow: none; padding: .3rem .45rem; font-size: 9px; gap: .15rem; border-radius: 8px; }
 html.compact .key .ln { width: 12px; height: 3px; } html.compact .key .dt { width: 7px; height: 7px; }
 html.compact .key:empty { display: none; }
 .key:empty { display: none; }
@@ -207,7 +207,7 @@ function resize() {
 }
 const wide = () => W > 560;
 const cardW = () => (wide() ? $('card').offsetWidth * ZM + 20 : 0);
-function mapBox(pad = 30) { if (compact()) { const l = cardW() + 6; return { x: l, y: 8, w: W - l - 8, h: H - 16 }; } const l = cardW() + pad; return { x: l, y: pad + 10, w: W - l - pad - (wide() ? 40 : 0), h: H - 2 * pad - 30 }; }
+function mapBox(pad = 30) { if (compact()) { const l = cardW() + 6; return { x: l, y: 8, w: W - l - 8, h: H - 34 }; } const l = cardW() + pad; return { x: l, y: pad + 10, w: W - l - pad - (wide() ? 40 : 0), h: H - 2 * pad - 30 }; }
 function axisBox(top = 60, bot = 90, left = 50) { if (compact()) { const b = mapBox(); return { l: b.x + left * .7, t: b.y + 24, w: b.w - left * .7 - 72, h: b.h - 24 - bot * .55 }; } const b = mapBox(40); return { l: b.x + left, t: b.y + top, w: W - b.x - left - 40 - (wide() ? 40 : 0), h: H - b.y - top - bot }; }
 function projector(b, box) {
   const lat0 = (b[1] + b[3]) / 2, k = Math.cos(lat0 * Math.PI / 180), w = (b[2] - b[0]) * k, h = b[3] - b[1];
