@@ -326,7 +326,7 @@ function cityScene(S, c, o) {
 function stackScene(S, c, dn, o) {
   const d = decCity(c), b = mapBox(), cp = compact();
   const lat0 = (c.b[1] + c.b[3]) / 2, asp = (c.b[3] - c.b[1]) / ((c.b[2] - c.b[0]) * Math.cos(lat0 * Math.PI / 180));
-  const sq = .42, sk = .62, gap = cp ? 26 : 46, lblW = cp ? 0 : 190;
+  const sq = .66, sk = .32, gap = cp ? 14 : 24, lblW = cp ? 0 : 190;
   let MW = Math.min((b.w - lblW) / (1 + sk * asp * 1.0), (b.h - gap - 20) / (2 * sq * asp));
   const MH = MW * asp, ph = MH * sq, x0 = b.x + (b.w - lblW - MW * (1 + sk * asp)) / 2 + sk * MH, y0 = b.y + (b.h - 2 * ph - gap) / 2;
   const planes = [{ y: y0 }, { y: y0 + ph + gap }];
@@ -363,10 +363,7 @@ function stackScene(S, c, dn, o) {
     bctx.setTransform(DPR, 0, 0, DPR, 0, 0); bctx.clearRect(0, 0, W, H);
     // connectors between planes
     const s0 = shape(planes[0].y), s1 = shape(planes[1].y);
-    bctx.save(); bctx.strokeStyle = 'rgba(9,52,102,.18)'; bctx.setLineDash([4, 5]); bctx.beginPath(); for (let k = 0; k < 4; k++) { bctx.moveTo(...s0[k]); bctx.lineTo(...s1[k]); } bctx.stroke(); bctx.restore();
     [[s1, botC, planes[1].y], [s0, topC, planes[0].y]].forEach(([sh, cv, y]) => {
-      bctx.save(); bctx.fillStyle = 'rgba(255,255,255,.72)'; bctx.shadowColor = 'rgba(9,52,102,.10)'; bctx.shadowBlur = 18; bctx.shadowOffsetY = 6;
-      bctx.beginPath(); sh.forEach((p, k) => k ? bctx.lineTo(...p) : bctx.moveTo(...p)); bctx.closePath(); bctx.fill(); bctx.restore();
       bctx.save(); bctx.setTransform(DPR, 0, -sk * DPR, sq * DPR, x0 * DPR, y * DPR); bctx.drawImage(cv, 0, 0, MW, MH); bctx.restore();
     });
     const st = o.states[f > .5 ? bb : a], ds = o.dmap[st.i];
