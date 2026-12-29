@@ -682,7 +682,7 @@ const SC = [
   <p>HMM, FMM and STMATCH <b>improve</b> at intermediate layers (FMM: 0.619 → 0.954). MM2 is already strong on full data and stays comparable at Layer 3. The learned matchers respond less consistently: DiffMM peaks at Layer 2.</p>`,
   note: 'Full-trajectory F1 vs. best-layer F1 by matcher (simulated LBS, Δt = 10 s).',
   draw(S) {
-    const rows = [['HMM', .899, .968, 'L3'], ['FMM', .619, .954, 'L3'], ['STMATCH', .740, .959, 'L3'], ['MM2-HMM', .970, .976, 'L3'], ['MM2-MDP (no prep.)', .988, .988, 'Full'], ['MM2-MDP (native)', .987, .987, 'L3'], ['DiffMM', .524, .812, 'L2'], ['DeepMM', .650, .652, 'L3']];
+    const rows = [['HMM (NovaMatch)', .899, .968, 'L3'], ['FMM', .619, .954, 'L3'], ['STMATCH', .740, .959, 'L3'], ['MM2-HMM', .970, .976, 'L3'], ['MM2-MDP (no prep.)', .988, .988, 'Full'], ['MM2-MDP (native)', .987, .987, 'L3'], ['DiffMM', .524, .812, 'L2'], ['DeepMM', .650, .652, 'L3']];
     const m = axisBox(40, 70, 170), lx = v => m.l + (v - .4) / .6 * m.w, rh = m.h / rows.length;
     const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
     [.4, .5, .6, .7, .8, .9, 1].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: m.t, y2: m.t + m.h }, gr); el('text', { x: lx(v), y: m.t + m.h + 22, 'text-anchor': 'middle', text: v.toFixed(1) }, ax); });
@@ -703,7 +703,7 @@ const SC = [
   <p><b>STMATCH</b> is the exception: wider gaps between kept points expand its transition search, so it takes <b>4.1×</b> its full runtime at its PSL (Layer 2) and 2.6× at Layer 3. Sufficiency and speed are separate questions.</p>`,
   note: 'Inference time at the PSL (or best layer†) relative to the full trajectory.',
   draw(S) {
-    const rows = [['HMM', 39.4], ['FMM', 49.7], ['MM2-HMM', 56.7], ['MM2-MDP (no prep.)', 51.8], ['MM2-MDP (native)', 54.1], ['DiffMM†', 14.7], ['DeepMM†', 78.3], ['STMATCH', 412.8]];
+    const rows = [['HMM (NovaMatch)', 39.4], ['FMM', 49.7], ['MM2-HMM', 56.7], ['MM2-MDP (no prep.)', 51.8], ['MM2-MDP (native)', 54.1], ['DiffMM†', 14.7], ['DeepMM†', 78.3], ['STMATCH', 412.8]];
     const m = axisBox(40, 70, 170), lx = v => m.l + Math.log10(v / 10) / Math.log10(50) * m.w, rh = m.h / rows.length;
     const ax = g({ class: 'axis fi' }), gr = g({ class: 'grid fi' });
     [10, 25, 50, 100, 200, 500].forEach(v => { el('line', { x1: lx(v), x2: lx(v), y1: m.t, y2: m.t + m.h }, gr); el('text', { x: lx(v), y: m.t + m.h + 22, 'text-anchor': 'middle', text: v + '%' }, ax); });
