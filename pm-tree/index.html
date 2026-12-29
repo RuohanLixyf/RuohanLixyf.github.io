@@ -50,6 +50,7 @@ canvas, #svg { position: absolute; inset: 0; width: 100%; height: 100%; display:
 .card > * { animation: up .55s cubic-bezier(.2,.8,.2,1) both; }
 .card > *:nth-child(2) { animation-delay: .07s; } .card > *:nth-child(3) { animation-delay: .14s; } .card > *:nth-child(4) { animation-delay: .21s; } .card > *:nth-child(5) { animation-delay: .28s; }
 @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.key.br { top: auto; bottom: 4.2rem; }
 .key { position: absolute; right: 1.4rem; top: 1.4rem; background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .8rem; font-size: 12.5px; color: #364153; display: flex; flex-direction: column; gap: .35rem; box-shadow: 0 6px 18px rgba(9,52,102,.06); }
 .key:empty { display: none; }
 .key .k { display: flex; align-items: center; gap: .5rem; }
@@ -197,7 +198,7 @@ function el(tag, attrs = {}, parent = svg) {
 const g = (a = {}, p = svg) => el('g', a, p);
 const fmt = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const ease = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
-function key(items) { $('key').innerHTML = items.map(it => `<div class="k"><span class="${it.dot ? 'dt' : 'ln'}" style="background:${it.c}"></span>${it.label}</div>`).join(''); }
+function key(items, br) { $('key').classList.toggle('br', !!br); $('key').innerHTML = items.map(it => `<div class="k"><span class="${it.dot ? 'dt' : 'ln'}" style="background:${it.c}"></span>${it.label}</div>`).join(''); }
 function counter(node, to, dur = 1600, dec = 0, suf = '') {
   if (!node) return; if (reduce()) { node.textContent = fmt(to, dec) + suf; return; }
   const t0 = performance.now(); const step = now => { if (!node.isConnected) return; const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3); node.textContent = fmt(to * e, dec) + suf; if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
@@ -539,7 +540,7 @@ const SC = [
   card: `<div class="no"><b>07</b><span>Experiment setting · data</span></div><h2>Five road networks</h2>
   <p>The datasets cover <b>dense GPS</b>, <b>sparse real LBS</b>, <b>simulated LBS</b> with ground truth, and a <b>city-wide week</b> of unlabelled LBS trips.</p>
   <p>Each panel draws its road network and the labelled (or matched) routes travelled on it.</p>`,
-  note: 'Road networks from OpenStreetMap; Seattle, Washington DC and Hof show labelled ground-truth routes, Sacramento a simulated trip, Philadelphia the busiest matched links. No raw observations are shown.',
+  note: 'Road networks from OpenStreetMap; Seattle, Washington DC and Hof show labelled ground-truth routes, Sacramento 80 simulated ground-truth trips, Philadelphia the busiest matched links. No raw observations are shown.',
   draw(S) {
     const DS = [
       { k: 'sea', n: 'Seattle, WA', t: 'Real GPS · labelled', s: '1 trajectory · 7,531 pts · 80.5 km', c: C.blue },
@@ -547,7 +548,7 @@ const SC = [
       { k: 'hof', n: 'Hof, Germany', t: 'Real GPS · labelled', s: '50 trajectories · 3.0 km avg', c: C.blue },
       { k: 'sac', n: 'Sacramento, CA', t: 'Simulated LBS · ground truth', s: '682 trips · 148,518 links', c: C.gold },
       { k: 'phl', n: 'Philadelphia, PA', t: 'Real LBS · unlabelled, city scale', s: '89,376 trips · 7 days · 3.6 M pts', c: C.red }];
-    const b0 = mapBox(30), b = compact() ? b0 : { ...b0, y: b0.y + 26, h: b0.h - 26 }, cols = 3, gap = 12, cw = (b.w - (cols - 1) * gap) / cols, chh = (b.h - gap) / 2, hd = compact() ? 34 : 50;
+    const b = mapBox(30), cols = 3, gap = 12, cw = (b.w - (cols - 1) * gap) / cols, chh = (b.h - gap) / 2, hd = compact() ? 34 : 50;
     const netc = document.createElement('canvas'); netc.width = W * DPR; netc.height = H * DPR; const nx = netc.getContext('2d'); nx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const routes = [];
     DS.forEach((d, i) => {
@@ -559,25 +560,26 @@ const SC = [
       el('text', { x: x + 14, y: y + (compact() ? 28 : 37), 'font-size': compact() ? 9 : 11.5, fill: d.c === C.gold ? '#8a7433' : d.c, text: d.t + (compact() ? '' : ' · ' + d.s) }, gg);
       let net, paths, bounds;
       if (d.k === 'sac' || d.k === 'phl') {
-        const c = CITY[d.k], dd = decCity(c); bounds = c.b; net = d.k === 'sac' ? D.net : dd.net.map(p => [1, p]);
-        if (d.k === 'sac') paths = [TR.truth];
+        const c = CITY[d.k], dd = decCity(c); bounds = c.b; net = dd.net.map(p => [1, p]);
+        if (d.k === 'sac') { paths = DSR.sac.paths.map(decDS); bounds = DSR.sac.bounds; }
         else { const vi = dd.links[0].v.length - 1; paths = dd.links.slice().sort((p, q) => q.v[vi] - p.v[vi]).slice(0, 1500).map(l => l.p); }
       } else { const r = DSR[d.k]; bounds = r.bounds; net = r.net.map(a => [a[0], decDS(a.slice(1))]); paths = r.paths.map(decDS); }
-      if (d.k === 'sac') { const xs = TR.truth.map(p => p[0]), ys = TR.truth.map(p => p[1]), px = (Math.max(...xs) - Math.min(...xs)) * .6, py = (Math.max(...ys) - Math.min(...ys)) * .6; bounds = [Math.min(...xs) - px, Math.min(...ys) - py, Math.max(...xs) + px, Math.max(...ys) + py]; }
       const P = projector(bounds, box);
       nx.save(); nx.beginPath(); nx.rect(x + 1, y + hd - 4, cw - 2, chh - hd + 3); nx.clip();
       for (const rk of [2, 1, 0]) { nx.strokeStyle = rk === 0 ? '#a7b0bf' : rk === 1 ? '#c4cbd6' : '#dcd6c8'; nx.lineWidth = rk === 0 ? 1.6 : rk === 1 ? .9 : .5; nx.beginPath(); for (const [k, p] of net) if (k === rk) p.forEach((q, j) => { const a = P(q); j ? nx.lineTo(...a) : nx.moveTo(...a); }); nx.stroke(); }
       nx.restore();
-      paths.forEach((pa, j) => { const pts = pa.map(P), L = [0]; for (let m = 1; m < pts.length; m++) L.push(L[m - 1] + Math.hypot(pts[m][0] - pts[m - 1][0], pts[m][1] - pts[m - 1][1])); routes.push({ pts, L, clip: [x + 1, y + hd - 4, cw - 2, chh - hd + 3], c: d.c, d0: .6 + i * .5 + (d.k === 'phl' ? j * .0015 : j * .35), w: d.k === 'phl' ? .9 : 2.4 }); });
+      paths.forEach((pa, j) => { const cl = [x + 1, y + hd - 4, cw - 2, chh - hd + 3], pts = pa.map(P), L = [0]; for (let m = 1; m < pts.length; m++) L.push(L[m - 1] + Math.hypot(pts[m][0] - pts[m - 1][0], pts[m][1] - pts[m - 1][1])); routes.push({ pts, L, clip: cl, c: d.c, d0: .6 + i * .5 + j * (d.k === 'phl' ? .006 : d.k === 'sac' ? .1 : .35), w: d.k === 'phl' ? .9 : d.k === 'sac' ? 1.4 : 2.4 }); });
     });
     const draw = t => {
       bctx.clearRect(0, 0, W, H); bctx.drawImage(netc, 0, 0, W, H);
       for (const r of routes) { const u = ease((t / 1000 - r.d0) / 3); if (u <= 0) continue; bctx.save(); bctx.beginPath(); bctx.rect(...r.clip); bctx.clip(); strokeLine(bctx, partial(r.pts, r.L, u), { lineWidth: r.w, strokeStyle: r.c, lineCap: 'round', lineJoin: 'round', globalAlpha: .85 }); bctx.restore(); }
     };
     S.frame = draw; if (STATIC) { draw(1e9); S.frame = null; }
-    const fl = makeFlow(routes.filter(r => r.w > 1).map(r => r.pts), { n: 60, speed: 45, color: C.navy, r: 2.2 });
-    S.fx = (t, dt) => { fadeFx(.18); if (t > 4000) fl(fctx, dt); };
-    key([{ c: C.blue, label: 'Labelled real routes' }, { c: C.gold, label: 'Simulated ground truth' }, { c: C.red, label: 'Busiest matched links' }]);
+    const fl = makeFlow(routes.filter(r => r.c !== C.red).map(r => r.pts), { n: 90, speed: 45, color: C.navy, r: 2 });
+    const fr = makeFlow(routes.filter(r => r.c === C.red).slice(0, 600).map(r => r.pts), { n: 160, speed: 30, color: C.red, r: 1.5, alpha: .8 });
+    const clips = []; routes.forEach(r => { if (!clips.includes(r.clip)) clips.push(r.clip); });
+    S.fx = (t, dt) => { fadeFx(.18); fctx.save(); fctx.beginPath(); clips.forEach(c => fctx.rect(...c)); fctx.clip(); if (t > 3000) fl(fctx, dt); if (t > 4000) fr(fctx, dt); fctx.restore(); };
+    key([{ c: C.blue, label: 'Labelled real routes' }, { c: C.gold, label: 'Simulated ground-truth trips' }, { c: C.red, label: 'Busiest matched links' }], 1);
   } },
 { ch: 'mm', dur: 13000, title: 'Map-matching models',
   card: `<div class="no"><b>08</b><span>Experiment setting · models</span></div><h2>Eight matchers, three families</h2>
