@@ -106,8 +106,8 @@ page_class: page--novamatch
   }
   function paperTraj(){var p=[[70,260],[150,170],[230,210],[300,120],[380,190],[450,110],[530,160]];return{p:p,u:[10,30,70,50,90,60,40]}}
 
-  // Mirrors pmtree.py: insert by priority (ascending uncertainty), descend by temporal index,
-  // on overflow promote the most reliable *interior* key (keys[1:-1]).
+  /* Mirrors pmtree.py: insert by priority (ascending uncertainty), descend by temporal index, */
+  /* on overflow promote the most reliable *interior* key (keys[1:-1]). */
   function build(m){
     var n=pts.length,order=[],out=[];
     for(var i=0;i<n;i++)order.push(i);
@@ -167,7 +167,7 @@ page_class: page--novamatch
     var done=cur===frames.length-1&&frames.length>0;
     logEl.textContent=f.msg;
     var dmap=depthOf(f.tree),ins={};f.inserted.forEach(function(k){ins[k]=1});
-    // trajectory
+    /* trajectory */
     trajSvg.innerHTML='';
     el('rect',{width:W,height:H,fill:'#f7fbfe'},trajSvg);
     if(pts.length>1)el('polyline',{points:pts.map(function(p){return p.join(',')}).join(' '),fill:'none',stroke:'#d0dde8','stroke-width':3,'stroke-linejoin':'round'},trajSvg);
@@ -181,9 +181,9 @@ page_class: page--novamatch
       el('circle',{cx:p[0],cy:p[1],r:r,fill:fill,'fill-opacity':dim?.12:(on?.85:1),stroke:isHl?'#f39c12':'#073b7a','stroke-width':isHl?3:1.3,'stroke-opacity':dim?.25:1},g);
       el('text',{x:p[0],y:p[1]-r-4,'text-anchor':'middle','font-size':10,'font-weight':800,fill:dim?'#b8c8d6':'#315d87','font-family':'ui-monospace,monospace'},g,i);
     });
-    // tree
+    /* tree */
     drawTree(f.tree,f.hl);
-    // heap
+    /* heap */
     heapEl.innerHTML='<span class="lab">Priority queue</span>';
     if(built)built.order.forEach(function(k){var s=document.createElement('span');s.className='pt-chip'+(ins[k]?' done':'');s.textContent='p'+k+'·'+unc[k];heapEl.appendChild(s)});
     var nextChip=heapEl.querySelector('.pt-chip:not(.done)');if(nextChip&&!done)nextChip.classList.add('next');
