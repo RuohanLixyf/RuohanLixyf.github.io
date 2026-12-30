@@ -1,0 +1,239 @@
+---
+layout: novamatch
+title: "Trajectory Representation · NovaMatch"
+permalink: /novamatch/trajectory-representation/
+author_profile: false
+toc: false
+page_class: page--novamatch
+---
+
+{% include novamatch-style.html %}
+{% include novamatch-academic-style.html %}
+{% include novamatch-home-style.html %}
+<style>
+.pt-shell{display:grid;grid-template-columns:290px 1fr;margin-top:44px;overflow:hidden;border:1px solid #d5e7f5;border-radius:24px;background:#fff;box-shadow:0 24px 70px rgba(7,59,122,.09)}
+.pt-ctl{padding:24px;border-right:1px solid #d5e7f5;background:#f6fafd}.pt-ctl h3{margin:0 0 18px;font-size:17px}
+.pt-field{margin-bottom:16px}.pt-field label{display:flex;justify-content:space-between;margin-bottom:6px;color:#7a899b;font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.pt-field label b{color:#073b7a;font-size:11px;letter-spacing:0}
+.pt-field input[type=range]{width:100%;accent-color:#2ea9e8}
+.pt-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.pt-seg button,.pt-btn{padding:9px 6px;border:1px solid #d5e7f5;border-radius:8px;background:#fff;color:#5d7695;font:750 11px Inter,system-ui,sans-serif;cursor:pointer}.pt-seg button.active{border-color:#2ea9e8;background:#e8f6fd;color:#073b7a}
+.pt-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}.pt-btn:hover{border-color:#2ea9e8;color:#073b7a}.pt-btn.primary{border:0;background:#2ea9e8;color:#fff}.pt-btn:disabled{opacity:.4;cursor:default}
+.pt-help{margin:10px 0 0;color:#7b8fa7;font-size:11px;line-height:1.5}
+.pt-main{display:grid;grid-template-rows:auto auto auto;min-width:0}
+.pt-panels{display:grid;grid-template-columns:1fr 1fr;min-height:360px}.pt-panel{position:relative;min-width:0;border-bottom:1px solid #d5e7f5}.pt-panel+.pt-panel{border-left:1px solid #d5e7f5}
+.pt-panel .cap{position:absolute;left:16px;top:12px;color:#7a899b;font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;pointer-events:none}
+.pt-panel svg{display:block;width:100%;height:360px}
+#pt-traj{cursor:crosshair}
+.pt-log{padding:14px 18px;border-bottom:1px solid #d5e7f5;background:#f6fafd;color:#073b7a;font:650 12px/1.5 ui-monospace,monospace;min-height:48px}
+.pt-heap{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:14px 18px}.pt-heap span.lab{margin-right:6px;color:#7a899b;font-size:9px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.pt-chip{padding:4px 7px;border-radius:6px;background:#eef6fc;color:#315d87;font:700 10px ui-monospace,monospace}.pt-chip.next{background:#073b7a;color:#fff}.pt-chip.done{opacity:.3;text-decoration:line-through}
+.pt-layers{padding:16px 18px;border-top:1px solid #d5e7f5}.pt-layers .bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pt-layers button{padding:7px 11px;border:1px solid #d5e7f5;border-radius:999px;background:#fff;color:#5d7695;font:750 11px Inter,system-ui,sans-serif;cursor:pointer}.pt-layers button.active{border-color:#073b7a;background:#073b7a;color:#fff}
+.pt-layers .stat{margin-top:8px;color:#5d7695;font-size:12px}
+@media(max-width:1000px){.pt-shell{grid-template-columns:1fr}.pt-ctl{border-right:0;border-bottom:1px solid #d5e7f5}.pt-panels{grid-template-columns:1fr}.pt-panel+.pt-panel{border-left:0}}
+</style>
+<div class="nova nm-ac nm-home">
+{% include novamatch-nav.html active="representation" %}
+<main>
+
+<section class="hx-hero vx-hero">
+  <canvas class="hx-city" id="px-city" aria-hidden="true"></canvas>
+  <div class="hx-shade"></div>
+  <div class="ac-wrap hx-in">
+    <div class="sp-brand">{% include novamatch-logo.html %}<span><b>Nova</b><i>Match</i><em>Simplify</em></span></div>
+    <p class="sp-kicker">Trajectory representation</p>
+    <h1 class="sp-tag">Use only the data each task needs.</h1>
+    <p class="hx-copy">Not every GPS point is equally useful. NovaMatch ranks points by reliability and stacks them into layers, from a rough outline to full detail, so large datasets run faster with equal or better results.</p>
+    <div class="hm-actions"><a class="hm-btn primary" href="#pt-demo">Build a PM-Tree</a><a class="hm-btn" href="#story">Watch the story</a></div>
+  </div>
+  <p class="hx-cap"><i></i><span>Raw location points</span></p>
+</section>
+
+<section class="hm-sec"><div class="ac-wrap hm-two">
+  <div><h2 class="hm-h">What you get</h2><ul class="hm-users"><li><b>Faster processing</b><span>Run large datasets on a fraction of the points.</span></li><li><b>Same or better results</b><span>Fewer, more reliable points often match better.</span></li><li><b>Works with any engine</b><span>Every layer is a normal trajectory any method can use.</span></li></ul></div>
+  <div><h2 class="hm-h">How it works</h2><ol class="sp-steps"><li><small>1</small><b>Rank points</b><span>Most reliable points first.</span></li><li><small>2</small><b>Build the tree</b><span>Points stack into nested layers, in time order.</span></li><li><small>3</small><b>Pick a depth</b><span>Use the shallowest layer that is good enough.</span></li></ol></div>
+</div></section>
+
+<section class="hm-sec hm-alt" id="story"><div class="ac-wrap"><h2 class="hm-h">PM-Tree, step by step</h2>
+  <p class="hm-lede">The interactive TRB demo: scroll inside the frame to walk through how PM-Tree ranks points and builds layers. <a href="/pm-tree/" target="_blank" rel="noopener">Open full screen ↗</a></p>
+  <div class="px-embed"><iframe src="/pm-tree/" title="PM-Tree interactive demo" loading="lazy"></iframe></div>
+</div></section>
+<style>.px-embed{margin-top:18px;border:1px solid rgba(16,35,63,.12);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(16,35,63,.08);background:#f8f5ee}.px-embed iframe{display:block;width:100%;height:min(82vh,820px);border:0}@media(max-width:700px){.px-embed iframe{height:78vh}}</style>
+
+<section class="hm-sec hm-alt" id="pt-demo"><div class="ac-wrap">
+  <h2 class="hm-h">Build one yourself</h2>
+  <p class="hm-lede" style="margin:0">Step through the build, then pick a layer to see the trip from rough to detailed.</p>
+<div class="pt-shell">
+<aside class="pt-ctl"><h3>PM-Tree builder</h3>
+<div class="pt-field"><label>Trajectory</label><div class="pt-seg"><button class="active" data-src="random">Random</button><button data-src="paper">Paper</button><button data-src="draw">Draw</button></div><p class="pt-help" id="pt-src-help">A synthetic trip with random positional uncertainty.</p></div>
+<div class="pt-field" id="pt-n-field"><label>Observations <b id="pt-n-val">24</b></label><input type="range" id="pt-n" min="8" max="60" value="24"></div>
+<div class="pt-field"><label>Node capacity m <b id="pt-m-val">3</b></label><input type="range" id="pt-m" min="2" max="6" value="3"></div>
+<div class="pt-field"><label>Speed <b id="pt-speed-val">1×</b></label><input type="range" id="pt-speed" min="1" max="5" value="2"></div>
+<div class="pt-row"><button class="pt-btn primary" id="pt-play">▶ Play</button><button class="pt-btn" id="pt-step">Step</button><button class="pt-btn" id="pt-end">Finish</button></div>
+<div class="pt-row" style="grid-template-columns:1fr 1fr"><button class="pt-btn" id="pt-reset">↺ Reset</button><button class="pt-btn" id="pt-new">New data</button></div>
+<p class="pt-help">Point size shows positional uncertainty: bigger means less reliable. Numbers are temporal indices.</p>
+</aside>
+<div class="pt-main">
+<div class="pt-panels"><div class="pt-panel"><span class="cap">Trajectory · temporal order</span><svg id="pt-traj" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet" aria-label="Trajectory observations"></svg></div><div class="pt-panel"><span class="cap">PM-Tree · priority order</span><svg id="pt-tree" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid meet" aria-label="PM-Tree structure"></svg></div></div>
+<div class="pt-log" id="pt-log">Press Play or Step to start building.</div>
+<div class="pt-heap" id="pt-heap"></div>
+<div class="pt-layers"><span class="pt-help" style="margin:0;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:9px">Read the tree at layer</span><div class="bar" id="pt-layer-bar"></div><div class="stat" id="pt-layer-stat">Finish the build to explore the layers.</div></div>
+</div></div>
+  <p class="ac-p" style="margin-top:16px">A longer, animated walkthrough of the method and results is available as an <a href="/pm-tree/">interactive story</a>.</p>
+</div></section>
+
+<section class="hm-sec"><div class="ac-wrap"><h2 class="hm-h">Research</h2><div class="sp-paper"><div><span class="ac-badge">Under review</span><h3>How Much of a Trajectory Is Needed? PM-Tree: Priority-Guided Hierarchical Trajectory Representation</h3><p>Ruohan Li, Xin (Bruce) Wu, Chenfeng Xiong · poster at TRB 2027</p><a href="/pm-tree/">Interactive story →</a></div></div></div></section>
+
+{% include novamatch-next.html here="rep" %}
+</main>
+{% include novamatch-footer.html %}
+</div>
+<script src="/assets/novamatch/home-anim.js" defer></script>
+<script>
+(function(){
+  var W=600,H=360,PAD=34;
+  var trajSvg=document.getElementById('pt-traj'),treeSvg=document.getElementById('pt-tree');
+  var logEl=document.getElementById('pt-log'),heapEl=document.getElementById('pt-heap'),layerBar=document.getElementById('pt-layer-bar'),layerStat=document.getElementById('pt-layer-stat');
+  var mInput=document.getElementById('pt-m'),nInput=document.getElementById('pt-n'),speedInput=document.getElementById('pt-speed');
+  var src='random',pts=[],unc=[],frames=[],cur=-1,timer=null,layers=[],selLayer=null;
+  var NS='http://www.w3.org/2000/svg';
+  function el(tag,attrs,parent,text){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+  function rand(a,b){return a+Math.random()*(b-a)}
+
+  function randomTraj(n){
+    var p=[],x=PAD+10,y=rand(90,270),ang=rand(-.4,.4),step=(W-2*PAD-20)/(n-1);
+    for(var i=0;i<n;i++){p.push([x,y]);ang+=rand(-.5,.5);ang=Math.max(-1.1,Math.min(1.1,ang));x+=step;y+=Math.tan(ang)*step*.8;if(y<PAD+20){y=PAD+20;ang=Math.abs(ang)}if(y>H-PAD-10){y=H-PAD-10;ang=-Math.abs(ang)}}
+    var u=p.map(function(){var r=Math.random();return Math.round(r<.65?rand(3,15):r<.9?rand(15,35):rand(35,70))});
+    return{p:p,u:u};
+  }
+  function paperTraj(){var p=[[70,260],[150,170],[230,210],[300,120],[380,190],[450,110],[530,160]];return{p:p,u:[10,30,70,50,90,60,40]}}
+
+  // Mirrors pmtree.py: insert by priority (ascending uncertainty), descend by temporal index,
+  // on overflow promote the most reliable *interior* key (keys[1:-1]).
+  function build(m){
+    var n=pts.length,order=[],out=[];
+    for(var i=0;i<n;i++)order.push(i);
+    order.sort(function(a,b){return unc[a]-unc[b]||a-b});
+    var root={keys:[],children:[]};
+    function clone(nd){return{keys:nd.keys.slice(),children:nd.children.map(clone)}}
+    function snap(msg,hl,inserted){out.push({tree:clone(root),msg:msg,hl:hl||{},inserted:inserted.slice()})}
+    var inserted=[];
+    snap('Sorted '+n+' observations into a priority queue. The most reliable (lowest uncertainty) comes out first.',{},inserted);
+    order.forEach(function(idx,r){
+      var path=[root],node=root;
+      while(node.children.length){var j=0;while(j<node.keys.length&&idx>node.keys[j])j++;node=node.children[j];path.push(node)}
+      node.keys.push(idx);node.keys.sort(function(a,b){return a-b});inserted.push(idx);
+      snap('Pop p'+idx+' (±'+unc[idx]+' m) → insert into a leaf in temporal order.',{key:idx},inserted);
+      while(node.keys.length>m){
+        var cand=node.keys.slice(1,-1),pop=cand[0];
+        cand.forEach(function(k){if(unc[k]<unc[pop])pop=k});
+        snap('Overflow: '+node.keys.length+' keys > m='+m+'. Promote the most reliable interior key p'+pop+' (±'+unc[pop]+' m).',{over:node.keys.slice(),key:pop},inserted);
+        var lk=node.keys.filter(function(k){return k<pop}),rk=node.keys.filter(function(k){return k>pop});
+        var L={keys:lk,children:node.children.length?node.children.slice(0,lk.length+1):[]},R={keys:rk,children:node.children.length?node.children.slice(lk.length+1):[]};
+        path.pop();
+        if(!path.length){root={keys:[pop],children:[L,R]};node=root;snap('p'+pop+' becomes the new root. The tree grows one layer deeper.',{key:pop},inserted);break}
+        var parent=path[path.length-1],ci=parent.children.indexOf(node);
+        parent.keys.push(pop);parent.keys.sort(function(a,b){return a-b});parent.children.splice(ci,1,L,R);
+        node=parent;
+        snap('p'+pop+' moves up one layer; the remaining keys split into left and right children.',{key:pop},inserted);
+      }
+    });
+    snap('Done. All '+n+' observations are placed. Choose a layer below to read the tree at that resolution.',{},inserted);
+    return{frames:out,order:order,root:root};
+  }
+  function computeLayers(root,n){
+    var res=[],retained={},frontier=[root];retained[0]=1;retained[n-1]=1;
+    while(frontier.length){var next=[];frontier.forEach(function(nd){nd.keys.forEach(function(k){retained[k]=1});next=next.concat(nd.children)});res.push(Object.keys(retained).map(Number).sort(function(a,b){return a-b}));frontier=next}
+    return res;
+  }
+  function depthOf(root){var d={};(function walk(nd,l){nd.keys.forEach(function(k){d[k]=l});nd.children.forEach(function(c){walk(c,l+1)})})(root,1);return d}
+
+  var built;
+  function prepare(){
+    stop();
+    var m=+mInput.value;
+    built=build(m);frames=built.frames;cur=-1;selLayer=null;layers=[];
+    layerBar.innerHTML='';layerStat.textContent='Finish the build to explore the layers.';
+    render();
+  }
+  function newData(){
+    if(src==='paper'){var d=paperTraj();pts=d.p;unc=d.u}
+    else if(src==='random'){var r=randomTraj(+nInput.value);pts=r.p;unc=r.u}
+    else{pts=[];unc=[]}
+    prepare();
+  }
+
+  var LAYER_COLORS=['#073b7a','#2ea9e8','#58bfe9','#8fd3f2','#b9e3f6','#d7eef9'];
+  function render(){
+    var f=frames[cur]||{tree:{keys:[],children:[]},msg:pts.length?'Press Play or Step to start building.':'Click inside the trajectory panel to add observations (at least 3).',hl:{},inserted:[]};
+    var done=cur===frames.length-1&&frames.length>0;
+    logEl.textContent=f.msg;
+    var dmap=depthOf(f.tree),ins={};f.inserted.forEach(function(k){ins[k]=1});
+    // trajectory
+    trajSvg.innerHTML='';
+    el('rect',{width:W,height:H,fill:'#f7fbfe'},trajSvg);
+    if(pts.length>1)el('polyline',{points:pts.map(function(p){return p.join(',')}).join(' '),fill:'none',stroke:'#d0dde8','stroke-width':3,'stroke-linejoin':'round'},trajSvg);
+    var showSet=null;
+    if(selLayer!=null&&layers[selLayer]){showSet={};layers[selLayer].forEach(function(k){showSet[k]=1});
+      el('polyline',{points:layers[selLayer].map(function(k){return pts[k].join(',')}).join(' '),fill:'none',stroke:'#073b7a','stroke-width':3.5,'stroke-linejoin':'round','stroke-linecap':'round'},trajSvg)}
+    pts.forEach(function(p,i){
+      var r=4+Math.min(14,unc[i]/5),g=el('g',{},trajSvg),on=ins[i],isHl=f.hl.key===i;
+      var dim=showSet&&!showSet[i];
+      var fill=on?LAYER_COLORS[Math.min(LAYER_COLORS.length-1,(dmap[i]||1)-1)]:'#fff';
+      el('circle',{cx:p[0],cy:p[1],r:r,fill:fill,'fill-opacity':dim?.12:(on?.85:1),stroke:isHl?'#f39c12':'#073b7a','stroke-width':isHl?3:1.3,'stroke-opacity':dim?.25:1},g);
+      el('text',{x:p[0],y:p[1]-r-4,'text-anchor':'middle','font-size':10,'font-weight':800,fill:dim?'#b8c8d6':'#315d87','font-family':'ui-monospace,monospace'},g,i);
+    });
+    // tree
+    drawTree(f.tree,f.hl);
+    // heap
+    heapEl.innerHTML='<span class="lab">Priority queue</span>';
+    if(built)built.order.forEach(function(k){var s=document.createElement('span');s.className='pt-chip'+(ins[k]?' done':'');s.textContent='p'+k+'·'+unc[k];heapEl.appendChild(s)});
+    var nextChip=heapEl.querySelector('.pt-chip:not(.done)');if(nextChip&&!done)nextChip.classList.add('next');
+    if(done&&!layers.length){layers=computeLayers(f.tree,pts.length);buildLayerBar()}
+  }
+  function drawTree(root,hl){
+    treeSvg.innerHTML='';el('rect',{width:W,height:H,fill:'#fff'},treeSvg);
+    if(!root.keys.length)return;
+    var KW=30,KH=24,GAP=10,VG=62;
+    function bw(nd){return Math.max(1,nd.keys.length)*KW+6}
+    function width(nd){if(!nd.children.length)return nd._w=bw(nd);var s=0;nd.children.forEach(function(c){s+=width(c)});s+=GAP*(nd.children.length-1);return nd._w=Math.max(bw(nd),s)}
+    var total=width(root),depth=0;
+    function place(nd,x,l){depth=Math.max(depth,l);nd._x=x+nd._w/2;nd._y=l*VG;var cx=x+(nd._w-(nd.children.reduce(function(a,c){return a+c._w},0)+GAP*Math.max(0,nd.children.length-1)))/2;nd.children.forEach(function(c){place(c,cx,l+1);cx+=c._w+GAP})}
+    place(root,0,0);
+    var vw=Math.max(W,total+40),vh=Math.max(H,(depth+1)*VG+60);
+    treeSvg.setAttribute('viewBox',(-(vw-total)/2)+' -40 '+vw+' '+vh);
+    var bg=treeSvg.firstChild;bg.setAttribute('x',-(vw-total)/2);bg.setAttribute('y',-40);bg.setAttribute('width',vw);bg.setAttribute('height',vh);
+    for(var l=0;l<=depth;l++)el('text',{x:-(vw-total)/2+10,y:l*VG+KH/2+4,'font-size':10,'font-weight':800,fill:'#9fb3c6','font-family':'Inter,system-ui,sans-serif'},treeSvg,'L'+(l+1));
+    (function edges(nd){nd.children.forEach(function(c,i){var bx=nd._x-bw(nd)/2+3+i*KW;el('path',{d:'M'+bx+' '+(nd._y+KH)+'C'+bx+' '+(nd._y+KH+20)+' '+c._x+' '+(c._y-20)+' '+c._x+' '+c._y,fill:'none',stroke:'#c4d6e5','stroke-width':1.5},treeSvg);edges(c)})})(root);
+    (function nodes(nd,l){var w=bw(nd),x0=nd._x-w/2,over=hl.over&&hl.over.length===nd.keys.length&&hl.over.every(function(k,i){return nd.keys[i]===k});
+      el('rect',{x:x0,y:nd._y,width:w,height:KH,rx:6,fill:over?'#fff3e0':'#f1f8fd',stroke:over?'#f39c12':'#9cc9e6','stroke-width':over?2:1},treeSvg);
+      nd.keys.forEach(function(k,i){var cx=x0+3+i*KW+KW/2,isHl=hl.key===k;
+        el('rect',{x:x0+3+i*KW+2,y:nd._y+3,width:KW-4,height:KH-6,rx:4,fill:isHl?'#f39c12':LAYER_COLORS[Math.min(LAYER_COLORS.length-1,l)]},treeSvg);
+        el('text',{x:cx,y:nd._y+KH/2+4,'text-anchor':'middle','font-size':10,'font-weight':800,fill:l>=2&&!isHl?'#073b7a':'#fff','font-family':'ui-monospace,monospace'},treeSvg,k)});
+      nd.children.forEach(function(c){nodes(c,l+1)})})(root,0);
+  }
+  function buildLayerBar(){
+    layerBar.innerHTML='';
+    layers.forEach(function(set,i){var b=document.createElement('button');b.textContent='Layer '+(i+1);b.addEventListener('click',function(){selLayer=i;[].forEach.call(layerBar.children,function(x){x.classList.remove('active')});b.classList.add('active');layerStat.innerHTML='<b>Layer '+(i+1)+'</b> keeps <b>'+set.length+'</b> of '+pts.length+' observations (<b>'+Math.round(set.length/pts.length*100)+'%</b>), always including the start and end points. Faded points come in at deeper layers.';render()});layerBar.appendChild(b)});
+    layerBar.lastChild.click();
+  }
+  function step(){if(cur<frames.length-1){cur++;render()}else stop()}
+  function play(){if(timer){stop();return}if(cur>=frames.length-1){cur=-1}document.getElementById('pt-play').textContent='❚❚ Pause';var ms=[0,1100,700,400,200,80][+speedInput.value];timer=setInterval(step,ms);step()}
+  function stop(){if(timer)clearInterval(timer);timer=null;document.getElementById('pt-play').textContent='▶ Play'}
+
+  document.getElementById('pt-play').addEventListener('click',function(){if(pts.length<3)return;play()});
+  document.getElementById('pt-step').addEventListener('click',function(){stop();if(pts.length>=3)step()});
+  document.getElementById('pt-end').addEventListener('click',function(){stop();if(pts.length>=3){cur=frames.length-1;render()}});
+  document.getElementById('pt-reset').addEventListener('click',prepare);
+  document.getElementById('pt-new').addEventListener('click',newData);
+  mInput.addEventListener('input',function(){document.getElementById('pt-m-val').textContent=mInput.value;prepare()});
+  nInput.addEventListener('input',function(){document.getElementById('pt-n-val').textContent=nInput.value;if(src==='random')newData()});
+  speedInput.addEventListener('input',function(){document.getElementById('pt-speed-val').textContent=['','0.5×','1×','2×','4×','8×'][+speedInput.value];if(timer){stop();play()}});
+  var helps={random:'A synthetic trip with random positional uncertainty.',paper:'The 7-point example from the paper: uncertainties [10, 30, 70, 50, 90, 60, 40]. Try m = 2.',draw:'Click on the trajectory panel from left to right to add observations. Each one gets a random uncertainty.'};
+  document.querySelectorAll('[data-src]').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('[data-src]').forEach(function(x){x.classList.remove('active')});b.classList.add('active');src=b.dataset.src;document.getElementById('pt-src-help').textContent=helps[src];document.getElementById('pt-n-field').style.display=src==='random'?'':'none';if(src==='paper'){mInput.value=2;document.getElementById('pt-m-val').textContent='2'}newData()})});
+  trajSvg.addEventListener('click',function(e){
+    if(src!=='draw'||pts.length>=60)return;
+    var pt=trajSvg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var p=pt.matrixTransform(trajSvg.getScreenCTM().inverse());
+    var r=Math.random();pts.push([p.x,p.y]);unc.push(Math.round(r<.65?rand(3,15):r<.9?rand(15,35):rand(35,70)));prepare();
+  });
+  newData();
+})();
+</script>

@@ -1,0 +1,215 @@
+---
+layout: novamatch
+title: "Map Matching · NovaMatch"
+permalink: /novamatch/map-matching/
+author_profile: false
+toc: false
+page_class: page--novamatch
+maplibre: true
+---
+
+{% include novamatch-style.html %}
+{% include novamatch-academic-style.html %}
+{% include novamatch-home-style.html %}
+
+<div class="nova nm-ac nm-home">
+{% include novamatch-nav.html active="map-matching" %}
+<main>
+
+<section class="hx-hero vx-hero">
+  <canvas class="hx-city" id="mx-city" aria-hidden="true"></canvas>
+  <div class="hx-shade"></div>
+  <div class="ac-wrap hx-in">
+    <div class="sp-brand">{% include novamatch-logo.html %}<span><b>Nova</b><i>Match</i><em>Recover</em></span></div>
+    <p class="sp-kicker">Map matching</p>
+    <h1 class="sp-tag">Rebuild the road path of every trip.</h1>
+    <p class="hx-copy">Phone and GPS location data is sparse and noisy. NovaMatch snaps it onto the road network and recovers the route each trip actually took, on OpenStreetMap or your own network.</p>
+    <div class="hm-actions"><a class="hm-btn primary" href="#demo">Try the live demo</a><a class="hm-btn" href="https://ieeexplore.ieee.org/abstract/document/11735307" target="_blank" rel="noopener">Read the paper</a></div>
+  </div>
+  <p class="hx-cap"><i></i><span>Raw location points</span></p>
+</section>
+
+<section class="hm-sec"><div class="ac-wrap hm-two">
+  <div><h2 class="hm-h">What you get</h2><ul class="hm-users"><li><b>Road-level routes</b><span>A continuous path on the network for every trip, ready for link counts and route analysis.</span></li><li><b>Robust to messy data</b><span>Handles long gaps, irregular sampling and large location errors in LBS data.</span></li><li><b>Any network</b><span>OpenStreetMap or a user-defined road network.</span></li></ul></div>
+  <div><h2 class="hm-h">How it works</h2><ol class="sp-steps"><li><small>1</small><b>Find candidates</b><span>Nearby road segments for each GPS point.</span></li><li><small>2</small><b>Check plausibility</b><span>Penalize detours, wrong-way moves and impossible speeds.</span></li><li><small>3</small><b>Pick the best route</b><span>A tuned hidden Markov model chooses the most likely path.</span></li></ol></div>
+</div></section>
+
+<section class="hm-sec hm-alt"><div class="ac-wrap"><h2 class="hm-h">One trip, close up</h2>
+  <div class="vx-pair">
+  <figure class="sp-tile vx-tile"><div class="hv-vis"><canvas id="hv-match" aria-hidden="true"></canvas><span class="hv-tag" id="hv-match-tag">Raw GPS points</span></div><figcaption>Noisy GPS points are matched to the roads, and the trip route is recovered.</figcaption></figure>
+  <div class="vx-side"><h3>What happens to a noisy trip</h3><ol><li><b>Raw points</b> arrive sparse, jittery and often off the road.</li><li><b>Candidates</b> are found on nearby road segments.</li><li><b>Sup-HMM</b> scores each transition and rejects detours and impossible speeds.</li><li><b>The route</b> comes out as a continuous path on the network.</li></ol></div>
+  </div>
+</div></section>
+<style>.vx-pair{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:14px}.vx-pair .vx-tile{margin:0}.vx-pair .vx-tile .hv-vis{height:360px}.vx-pair .sp-fig img{max-width:100%}.vx-side h3{margin:0 0 10px;font-size:17px}.vx-side ol{margin:0;padding-left:20px;color:var(--muted);line-height:1.7;font-size:14.5px}.vx-side ol b{color:var(--ink,#10233f)}.px-embed{margin-top:18px;border:1px solid rgba(16,35,63,.12);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(16,35,63,.08);background:#f8f5ee}.px-embed iframe{display:block;width:100%;height:min(82vh,820px);border:0}@media(max-width:860px){.vx-pair{grid-template-columns:1fr}}</style>
+
+<section class="hm-sec" id="demo"><div class="ac-wrap">
+  <h2 class="hm-h">Live demo</h2>
+  <p class="hm-lede">Run the sample trip, or choose <i>Draw your own</i> and click points on the map. Matching runs live on the NovaMatch server with Sup-HMM.</p>
+<div class="demo-shell"><aside class="controls"><h3>Map matching demo</h3><div class="field"><label>Dataset</label><select><option>Richmond Sample #001</option><option>Richmond Sample #002</option></select></div><div class="field"><label>Network</label><select><option>Local OSM-derived road graph</option></select></div><div class="field"><label>Method</label><select><option>Sup-HMM</option></select></div><button class="run" id="run">▶ Run map matching</button><div class="layers"><label><input type="checkbox" data-layer="raw" checked>Raw GPS</label><label><input type="checkbox" data-layer="path" checked>Matched path</label></div></aside><div class="demo-map" id="demo-map"><svg viewBox="0 0 850 540" preserveAspectRatio="none"><rect width="850" height="540" fill="#e9ede8"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M-20 95C160 132 242 66 440 104S680 183 890 110" stroke-width="23"/><path d="M80-20C110 125 88 315 176 580" stroke-width="18"/><path d="M-20 396C160 319 298 354 435 304S670 217 890 269" stroke-width="28"/><path d="M590-20C540 170 620 350 745 580" stroke-width="19"/></g><path class="demo-path" d="M20 382C160 319 298 354 435 304S670 217 820 258" fill="none" stroke="#4264d8" stroke-width="8" stroke-linecap="round"/><g class="demo-raw" fill="#c9f35a" stroke="#10233f" stroke-width="2"><circle cx="35" cy="369" r="6"/><circle cx="125" cy="350" r="6"/><circle cx="215" cy="322" r="6"/><circle cx="330" cy="348" r="6"/><circle cx="443" cy="286" r="6"/><circle cx="575" cy="278" r="6"/><circle cx="701" cy="221" r="6"/><circle cx="808" cy="272" r="6"/></g></svg><div class="demo-status" id="status"><i></i>Ready · 8 observations loaded</div></div></div>
+</div></section>
+
+<section class="hm-sec hm-alt"><div class="ac-wrap"><h2 class="hm-h">Built-in checks against bad matches</h2>
+  <figure class="sp-fig"><img src="/images/novamatch/suphmm/constraints.jpg" alt="Distance, direction, speed and link-type checks" loading="lazy"><figcaption>Every move between two GPS points is checked for distance, direction, speed and road type.</figcaption></figure>
+</div></section>
+
+<section class="hm-sec hm-alt" id="projects"><div class="ac-wrap"><h2 class="hm-h">In use</h2>
+  <article class="sp-proj">
+    <span class="hm-step">Collaborative project</span>
+    <h3>From Data to Design: Enhancing Pedestrian Infrastructure for Well-Being</h3>
+    <ul>
+      <li>GPS trajectory processing and spatial analysis</li>
+      <li>Integrating mobility, built environment, and experience data</li>
+      <li>Studying the relationship between pedestrian infrastructure and well-being</li>
+    </ul>
+    <p>Collaborator: Human Centered Cities Lab (PI: Arash Tavakoli)</p>
+  </article>
+</div></section>
+
+<section class="hm-sec"><div class="ac-wrap"><h2 class="hm-h">Research</h2><div class="sp-paper"><div><span class="ac-badge">Published</span><h3>Taming Volatile Trajectories: Sup-HMM, a Bayesian-Optimized Hidden Markov Model for Map Matching of Location-Based Service Data</h3><p>Ruohan Li, Xin Wu, Weiyu Luo, Arash Tavakoli, Chandrasekhar Nataraj, Chenfeng Xiong · <i>IEEE Transactions on Intelligent Transportation Systems</i>, 2026</p><a href="https://ieeexplore.ieee.org/abstract/document/11735307" target="_blank" rel="noopener">IEEE Xplore →</a></div></div></div></section>
+
+{% include novamatch-next.html here="mm" %}
+</main>
+{% include novamatch-footer.html %}
+</div>
+<script>
+(function(){var translation=document.getElementById('translation-diagram'),buttons=document.querySelectorAll('[data-mode]');buttons.forEach(function(button){button.addEventListener('click',function(){buttons.forEach(function(b){b.classList.remove('active')});button.classList.add('active');translation.classList.toggle('is-selective',button.dataset.mode==='selective')})});var demo=document.getElementById('demo-map'),run=document.getElementById('run'),status=document.getElementById('status');run&&run.addEventListener('click',function(){demo.classList.remove('running');void demo.offsetWidth;demo.classList.add('running');status.innerHTML='<i></i>Matching · evaluating candidates…';run.disabled=true;setTimeout(function(){status.innerHTML='<i></i>Complete · network path recovered';run.disabled=false},2250)});document.querySelectorAll('[data-layer]').forEach(function(input){input.addEventListener('change',function(){var target=demo.querySelector('.demo-'+input.dataset.layer);if(target)target.style.display=input.checked?'':'none'})})})();
+</script>
+
+<script>
+(function(){
+  var hero=document.querySelector('.mapbox');if(!hero)return;
+  var matched=[[-75.3461807,40.0372696],[-75.3484904,40.0362751],[-75.3494621,40.0359799],[-75.3520223,40.0364469],[-75.3527638,40.036581],[-75.3542186,40.0368133],[-75.3568389,40.0371816],[-75.3601066,40.0376352],[-75.3646975,40.0391476],[-75.3655664,40.039611],[-75.3650231,40.040234],[-75.3633054,40.0410455],[-75.3615633,40.0418424],[-75.3595783,40.0428153],[-75.3591424,40.043721],[-75.3596734,40.0442149],[-75.3603571,40.0449982],[-75.3612375,40.04604],[-75.3623514,40.0472791],[-75.3633733,40.0487298],[-75.3649215,40.0509097],[-75.3652519,40.0514625],[-75.3654727,40.0524138],[-75.366564,40.0545267],[-75.3672738,40.0558159],[-75.3677644,40.0569518],[-75.369126,40.0575945],[-75.3707215,40.0582498],[-75.3723959,40.0594041],[-75.374008,40.0604064],[-75.3759745,40.0603186]];
+  var gps=[[-75.3457288,40.036682],[-75.3480382,40.0364994],[-75.3499475,40.0360326],[-75.351998,40.0364595],[-75.354075,40.0367473],[-75.3561398,40.0370286],[-75.3581982,40.0374353],[-75.3602934,40.0376453],[-75.3622426,40.0382735],[-75.3641327,40.0389968],[-75.3654707,40.0397846],[-75.3638575,40.0407772],[-75.3620572,40.0416239],[-75.3601623,40.0423556],[-75.3589857,40.0436655],[-75.3602681,40.044969],[-75.3614592,40.0462983],[-75.3626018,40.0476601],[-75.3635401,40.049117],[-75.3646134,40.0505041],[-75.365291,40.0520163],[-75.366133,40.0534881],[-75.3668969,40.0549941],[-75.3675572,40.0565453],[-75.3690688,40.0575258],[-75.3709459,40.0582729],[-75.3724422,40.0593688],[-75.3737188,40.0604501],[-75.3758344,40.0603325],[-75.3766727,40.0573483]];
+  var origin=[-75.3457288,40.036682],destination=[-75.3766727,40.0573483],all=matched.concat(gps,[origin,destination]);
+  var minLon=Math.min.apply(null,all.map(function(p){return p[0]})),maxLon=Math.max.apply(null,all.map(function(p){return p[0]})),minLat=Math.min.apply(null,all.map(function(p){return p[1]})),maxLat=Math.max.apply(null,all.map(function(p){return p[1]}));
+  function project(point){return[58+(point[0]-minLon)/(maxLon-minLon)*534,475-(point[1]-minLat)/(maxLat-minLat)*380]}
+  function path(points){return points.map(function(point,index){var p=project(point);return(index?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ')}
+  var op=project(origin),dp=project(destination),first=project(matched[0]),last=project(matched[matched.length-1]);
+  var dots=gps.map(function(point){var p=project(point);return'<circle class="hero-gps-point" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4.8"/>'}).join('');
+  hero.innerHTML='<svg class="hero-case-map" viewBox="0 0 650 540" role="img" aria-label="Animated map matching example from Drosdick Hall to Dixon Center"><rect width="650" height="540" fill="#eaf5fb"/><path class="hero-road-context" d="'+path(matched)+'"/><path class="hero-road-edge" d="'+path(matched)+'"/><path class="hero-access-link" d="M'+op[0].toFixed(1)+' '+op[1].toFixed(1)+'L'+first[0].toFixed(1)+' '+first[1].toFixed(1)+'M'+last[0].toFixed(1)+' '+last[1].toFixed(1)+'L'+dp[0].toFixed(1)+' '+dp[1].toFixed(1)+'"/>'+dots+'<path class="hero-match-route" pathLength="1" d="'+path(matched)+'"/><circle class="hero-od" cx="'+op[0].toFixed(1)+'" cy="'+op[1].toFixed(1)+'" r="14" fill="#073b7a"/><text class="hero-od-text" x="'+op[0].toFixed(1)+'" y="'+op[1].toFixed(1)+'">O</text><text class="hero-od-caption" x="'+(op[0]+19).toFixed(1)+'" y="'+(op[1]-13).toFixed(1)+'">Drosdick Hall</text><circle class="hero-od" cx="'+dp[0].toFixed(1)+'" cy="'+dp[1].toFixed(1)+'" r="14" fill="#2ea9e8"/><text class="hero-od-text" x="'+dp[0].toFixed(1)+'" y="'+dp[1].toFixed(1)+'">D</text><text class="hero-od-caption" text-anchor="end" x="'+(dp[0]-19).toFixed(1)+'" y="'+(dp[1]+24).toFixed(1)+'">Dixon Center</text></svg><div class="hero-map-note">Drosdick Hall → Dixon Center</div><div class="hero-map-legend"><i></i> Map-matched auto path</div>';
+})();
+</script>
+
+<script>
+(function(){
+  var hero=document.querySelector('.mapbox');
+  if(!hero||typeof maplibregl==='undefined')return;
+  var matched=[[-75.3461807,40.0372696],[-75.3484904,40.0362751],[-75.3494621,40.0359799],[-75.3520223,40.0364469],[-75.3527638,40.036581],[-75.3542186,40.0368133],[-75.3568389,40.0371816],[-75.3601066,40.0376352],[-75.3646975,40.0391476],[-75.3655664,40.039611],[-75.3650231,40.040234],[-75.3633054,40.0410455],[-75.3615633,40.0418424],[-75.3595783,40.0428153],[-75.3591424,40.043721],[-75.3596734,40.0442149],[-75.3603571,40.0449982],[-75.3612375,40.04604],[-75.3623514,40.0472791],[-75.3633733,40.0487298],[-75.3649215,40.0509097],[-75.3652519,40.0514625],[-75.3654727,40.0524138],[-75.366564,40.0545267],[-75.3672738,40.0558159],[-75.3677644,40.0569518],[-75.369126,40.0575945],[-75.3707215,40.0582498],[-75.3723959,40.0594041],[-75.374008,40.0604064],[-75.3759745,40.0603186]];
+  var gps=[[-75.3457288,40.036682],[-75.3480382,40.0364994],[-75.3499475,40.0360326],[-75.351998,40.0364595],[-75.354075,40.0367473],[-75.3561398,40.0370286],[-75.3581982,40.0374353],[-75.3602934,40.0376453],[-75.3622426,40.0382735],[-75.3641327,40.0389968],[-75.3654707,40.0397846],[-75.3638575,40.0407772],[-75.3620572,40.0416239],[-75.3601623,40.0423556],[-75.3589857,40.0436655],[-75.3602681,40.044969],[-75.3614592,40.0462983],[-75.3626018,40.0476601],[-75.3635401,40.049117],[-75.3646134,40.0505041],[-75.365291,40.0520163],[-75.366133,40.0534881],[-75.3668969,40.0549941],[-75.3675572,40.0565453],[-75.3690688,40.0575258],[-75.3709459,40.0582729],[-75.3724422,40.0593688],[-75.3737188,40.0604501],[-75.3758344,40.0603325],[-75.3766727,40.0573483]];
+  function pointsGeoJSON(points){return{type:'FeatureCollection',features:points.map(function(point,index){return{type:'Feature',properties:{order:index+1},geometry:{type:'Point',coordinates:point}}})}}
+  function campusMarker(label,role,coordinates){var el=document.createElement('div');el.className='campus-marker campus-marker--'+role;el.textContent=label;new maplibregl.Marker({element:el,anchor:'center'}).setLngLat(coordinates).addTo(heroMap)}
+  hero.innerHTML='<div id="hero-osm-map" class="hero-osm-map"></div><div class="hero-map-note">Drosdick Hall → Dixon Center</div><div class="hero-map-legend"><i></i> Map-matched auto path</div>';
+  var heroMap=new maplibregl.Map({container:'hero-osm-map',interactive:false,style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>'}},layers:[{id:'hero-osm-basemap',type:'raster',source:'osm'}]},bounds:[[-75.382,40.027],[-75.331,40.064]],fitBoundsOptions:{padding:{top:58,right:72,bottom:58,left:72},duration:0},attributionControl:true});
+  var animationFrame;
+  heroMap.on('load',function(){
+    heroMap.addSource('hero-campus-boundaries',{type:'geojson',data:'/data/novamatch-campus-boundaries.geojson'});
+    heroMap.addLayer({id:'hero-campus-fill',type:'fill',source:'hero-campus-boundaries',paint:{'fill-color':['match',['get','role'],'origin','#75c8f0','destination','#2ea9e8','#75c8f0'],'fill-opacity':['match',['get','role'],'origin',.25,'destination',.32,.25]}});
+    heroMap.addLayer({id:'hero-campus-outline',type:'line',source:'hero-campus-boundaries',paint:{'line-color':['match',['get','role'],'origin','#073b7a','destination','#167eb8','#073b7a'],'line-width':3,'line-opacity':.95}});
+    heroMap.addSource('hero-gps',{type:'geojson',data:pointsGeoJSON(gps)});
+    heroMap.addSource('hero-matched',{type:'geojson',lineMetrics:true,data:{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:matched}}});
+    heroMap.addLayer({id:'hero-matched-base',type:'line',source:'hero-matched',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#9bb8cb','line-width':6,'line-opacity':.38}});
+    heroMap.addLayer({id:'hero-gps-points',type:'circle',source:'hero-gps',paint:{'circle-radius':4.5,'circle-color':'#75c8f0','circle-stroke-color':'#073b7a','circle-stroke-width':1.5,'circle-opacity':.92}});
+    heroMap.addLayer({id:'hero-matched-progress',type:'line',source:'hero-matched',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':6,'line-gradient':['step',['line-progress'],'#073b7a',0,'rgba(7,59,122,0)']}});
+    campusMarker('O','origin',[-75.3443409,40.0367424]);campusMarker('D','destination',[-75.3736248,40.0561442]);
+    var started=performance.now();function animate(now){var elapsed=(now-started)%14000,progress=Math.max(0,Math.min(1,(elapsed-1200)/8600));heroMap.setPaintProperty('hero-matched-progress','line-gradient',['step',['line-progress'],'#073b7a',progress,'rgba(7,59,122,0)']);animationFrame=requestAnimationFrame(animate)}animationFrame=requestAnimationFrame(animate);
+  });
+  heroMap.on('remove',function(){if(animationFrame)cancelAnimationFrame(animationFrame)});
+})();
+</script>
+
+<script>
+(function(){
+  var mapHost=document.getElementById('demo-map');
+  var controlHost=document.querySelector('.demo-shell .controls');
+  if(!mapHost||!controlHost||typeof maplibregl==='undefined')return;
+
+  controlHost.innerHTML='<h3>Map matching demo</h3><div class="field"><label>Trajectory</label><div class="trajectory-mode"><button class="active" data-trajectory="sample">Sample trajectory</button><button data-trajectory="draw">Draw your own</button></div><button class="clear-points" id="clear-points">Clear points</button></div><div class="field"><label>Network</label><select><option>Local OSM-derived road graph</option></select></div><div class="field"><label>Method</label><select><option>Sup-HMM</option></select></div><button class="run" id="live-run">▶ Run NovaMatch</button><div class="layers"><label><input type="checkbox" data-live-layer="observations" checked>Observations</label><label><input type="checkbox" data-live-layer="matched" checked>Matched path</label></div><div class="demo-stats"><div class="demo-stat"><b id="observation-count">8</b><span>observations</span></div><div class="demo-stat"><b>—</b><span>matched nodes</span></div><div class="demo-stat"><b>—</b><span>runtime</span></div></div>';
+  mapHost.innerHTML='<div class="demo-live-map" id="nova-live-map"></div><div class="demo-hint" id="map-hint">Synthetic, anonymized sample trajectory</div><div class="demo-status" id="live-status"><i></i>Ready · 8 observations loaded</div>';
+  var initialStatLabels=controlHost.querySelectorAll('.demo-stat span');
+  if(initialStatLabels[1])initialStatLabels[1].textContent='matched nodes';
+  if(initialStatLabels[2])initialStatLabels[2].textContent='runtime';
+  var initialStatValues=controlHost.querySelectorAll('.demo-stat b');
+  if(initialStatValues[1])initialStatValues[1].textContent='—';
+  if(initialStatValues[2])initialStatValues[2].textContent='—';
+
+  var route=[[-75.3416759,40.0393393],[-75.3407654,40.0397528],[-75.339438,40.040373],[-75.3405991,40.0418704],[-75.3412333,40.0426708],[-75.3434656,40.0454014],[-75.3442596,40.0463757],[-75.3454901,40.0478995],[-75.3464106,40.04905],[-75.3471494,40.0500056],[-75.3478643,40.0509224],[-75.3493978,40.0529313],[-75.3505066,40.0523953],[-75.3507217,40.051934],[-75.3505479,40.0510786],[-75.350685,40.0502912],[-75.3512002,40.049942],[-75.3522896,40.049243],[-75.3536165,40.0482873],[-75.3558408,40.047163],[-75.3576149,40.0468047],[-75.3582284,40.0467773],[-75.3601091,40.0467195],[-75.3615463,40.0464054],[-75.3623514,40.0472791],[-75.3632855,40.0486022],[-75.3643097,40.0500908],[-75.3650315,40.0510696],[-75.365268,40.0515063],[-75.3654727,40.0524138],[-75.3665033,40.0544211],[-75.3682241,40.0542088]];
+  var observations=[[-75.3416853,40.0393558],[-75.3398309,40.0401355],[-75.3402245,40.0413637],[-75.3412839,40.0427666],[-75.3424354,40.0441229],[-75.3435998,40.0454659],[-75.3445855,40.0469216],[-75.3458027,40.0482331],[-75.3468536,40.0496445],[-75.3478982,40.0510573],[-75.3490227,40.0524136],[-75.3505252,40.0523817],[-75.3506003,40.0508093],[-75.3518293,40.0496736],[-75.3533108,40.0485264],[-75.3550402,40.0476082],[-75.356903,40.0468645],[-75.3590132,40.0467699],[-75.3610778,40.0466078],[-75.3624596,40.0474385],[-75.3634155,40.0488866],[-75.364496,40.0502709],[-75.3653674,40.0517284],[-75.3659318,40.0532925],[-75.3669552,40.0544436],[-75.3682192,40.0541912]];
+  var drawBoundary=[[-75.3775,40.0345],[-75.3380,40.0345],[-75.3355,40.0430],[-75.3410,40.0590],[-75.3725,40.0605],[-75.3790,40.0510],[-75.3775,40.0345]];
+  var drawBoundaryGeoJSON={type:'Feature',properties:{name:'Supported network graph'},geometry:{type:'Polygon',coordinates:[drawBoundary]}};
+  document.getElementById('observation-count').textContent=observations.length;
+  document.getElementById('live-status').innerHTML='<i></i>Ready · '+observations.length+' road-derived observations loaded';
+  function pointCollection(points){return{type:'FeatureCollection',features:points.map(function(p,i){return{type:'Feature',properties:{order:i+1},geometry:{type:'Point',coordinates:p}}})}}
+  function lineCollection(lines){return{type:'FeatureCollection',features:lines.map(function(line){return{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:line}}})}}
+
+  var map=new maplibregl.Map({container:'nova-live-map',style:{version:8,sources:{osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a>'}},layers:[{id:'osm-basemap',type:'raster',source:'osm'}]},center:[-75.3548,40.0462],zoom:13.2,attributionControl:true});
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+  var drawMode=false,drawPoints=[],originMarkerInstance=null,destinationMarkerInstance=null,matchRevision=0;
+  function setCampusVisibility(visible){var visibility=visible?'visible':'none';if(map.getLayer('campus-fill'))map.setLayoutProperty('campus-fill','visibility',visibility);if(map.getLayer('campus-outline'))map.setLayoutProperty('campus-outline','visibility',visibility);if(originMarkerInstance)originMarkerInstance.getElement().style.display=visible?'':'none';if(destinationMarkerInstance)destinationMarkerInstance.getElement().style.display=visible?'':'none'}
+  function setDrawBoundaryVisibility(visible){var visibility=visible?'visible':'none';['draw-boundary-fill','draw-boundary-outline'].forEach(function(id){if(map.getLayer(id))map.setLayoutProperty(id,'visibility',visibility)})}
+  function isInsideDrawBoundary(point){var inside=false,x=point[0],y=point[1];for(var i=0,j=drawBoundary.length-1;i<drawBoundary.length;j=i++){var xi=drawBoundary[i][0],yi=drawBoundary[i][1],xj=drawBoundary[j][0],yj=drawBoundary[j][1];var intersects=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi);if(intersects)inside=!inside}return inside}
+
+  map.on('load',function(){
+    map.addSource('campus-boundaries',{type:'geojson',data:'/data/novamatch-campus-boundaries.geojson'});
+    map.addLayer({id:'campus-fill',type:'fill',source:'campus-boundaries',paint:{'fill-color':['match',['get','role'],'origin','#75c8f0','destination','#2ea9e8','#75c8f0'],'fill-opacity':['match',['get','role'],'origin',.20,'destination',.28,.20]}});
+    map.addLayer({id:'campus-outline',type:'line',source:'campus-boundaries',paint:{'line-color':['match',['get','role'],'origin','#073b7a','destination','#167eb8','#073b7a'],'line-width':3,'line-opacity':.92}});
+    map.addSource('draw-boundary',{type:'geojson',data:drawBoundaryGeoJSON});
+    map.addLayer({id:'draw-boundary-fill',type:'fill',source:'draw-boundary',layout:{visibility:'none'},paint:{'fill-color':'#2ea9e8','fill-opacity':.12}});
+    map.addLayer({id:'draw-boundary-outline',type:'line',source:'draw-boundary',layout:{visibility:'none'},paint:{'line-color':'#073b7a','line-width':3,'line-dasharray':[2,2]}});
+    map.addSource('nova-observations',{type:'geojson',data:pointCollection(observations)});
+    map.addSource('nova-matched',{type:'geojson',data:lineCollection([route])});
+    map.addLayer({id:'matched',type:'line',source:'nova-matched',layout:{visibility:'none','line-cap':'round','line-join':'round'},paint:{'line-color':'#073b7a','line-width':7}});
+    map.addLayer({id:'observation-halo',type:'circle',source:'nova-observations',paint:{'circle-radius':8,'circle-color':'#fff','circle-opacity':.9}});
+    map.addLayer({id:'observations',type:'circle',source:'nova-observations',paint:{'circle-radius':5,'circle-color':'#2ea9e8','circle-stroke-color':'#073b7a','circle-stroke-width':1.5}});
+    var originMarker=document.createElement('div');originMarker.className='campus-marker campus-marker--origin';originMarker.textContent='O';originMarker.setAttribute('aria-label','Origin');
+    var destinationMarker=document.createElement('div');destinationMarker.className='campus-marker campus-marker--destination';destinationMarker.textContent='D';destinationMarker.setAttribute('aria-label','Destination');
+    originMarkerInstance=new maplibregl.Marker({element:originMarker}).setLngLat([-75.3443409,40.0367424]).addTo(map);
+    destinationMarkerInstance=new maplibregl.Marker({element:destinationMarker}).setLngLat([-75.3736248,40.0561442]).addTo(map);
+    setCampusVisibility(!drawMode);
+    map.fitBounds([[-75.382,40.027],[-75.331,40.063]],{padding:45,duration:0});
+  });
+
+  document.querySelectorAll('[data-trajectory]').forEach(function(button){button.addEventListener('click',function(){
+    document.querySelectorAll('[data-trajectory]').forEach(function(b){b.classList.remove('active')});button.classList.add('active');drawMode=button.dataset.trajectory==='draw';
+    document.getElementById('clear-points').classList.toggle('visible',drawMode);document.getElementById('map-hint').textContent=drawMode?'Draw inside the dashed graph boundary · automatic network map matching':'Synthetic, anonymized sample trajectory';
+    matchRevision++;drawPoints=[];document.getElementById('observation-count').textContent=drawMode?'0':observations.length;if(map.getSource('nova-observations'))map.getSource('nova-observations').setData(pointCollection(drawMode?drawPoints:observations));if(map.getSource('nova-matched'))map.getSource('nova-matched').setData(lineCollection([]));if(map.getLayer('matched'))map.setLayoutProperty('matched','visibility','none');setCampusVisibility(!drawMode);setDrawBoundaryVisibility(drawMode);document.getElementById('live-status').innerHTML=drawMode?'<i></i>Click inside the boundary · points will auto-match to the network':'<i></i>Ready · '+observations.length+' road-derived observations loaded';if(drawMode)map.fitBounds([[-75.381,40.032],[-75.333,40.063]],{padding:48,duration:500});else map.fitBounds([[-75.382,40.027],[-75.331,40.063]],{padding:45,duration:500});
+  })});
+  map.on('click',function(e){if(!drawMode)return;if(drawPoints.length>=100){document.getElementById('live-status').innerHTML='<i></i>Maximum 100 observations per request';return}var point=[e.lngLat.lng,e.lngLat.lat];if(!isInsideDrawBoundary(point)){document.getElementById('live-status').innerHTML='<i></i>Outside the supported graph · draw inside the dashed boundary';return}drawPoints.push(point);map.getSource('nova-observations').setData(pointCollection(drawPoints));document.getElementById('observation-count').textContent=drawPoints.length;document.getElementById('live-status').innerHTML='<i></i>'+drawPoints.length+' observations · ready for automatic network matching';});
+  document.getElementById('clear-points').addEventListener('click',function(){matchRevision++;drawPoints=[];map.getSource('nova-observations').setData(pointCollection([]));map.getSource('nova-matched').setData(lineCollection([]));map.setLayoutProperty('matched','visibility','none');document.getElementById('observation-count').textContent='0';var stats=document.querySelectorAll('.demo-stat b');if(stats[1])stats[1].textContent='—';if(stats[2])stats[2].textContent='—';document.getElementById('live-status').innerHTML='<i></i>Map cleared · click to add observations';});
+  document.querySelectorAll('[data-live-layer]').forEach(function(input){input.addEventListener('change',function(){var id=input.dataset.liveLayer;var visibility=input.checked?'visible':'none';if(map.getLayer(id))map.setLayoutProperty(id,'visibility',visibility);if(id==='observations'&&map.getLayer('observation-halo'))map.setLayoutProperty('observation-halo','visibility',visibility)})});
+  document.getElementById('live-run').addEventListener('click',async function(){
+    var button=this,status=document.getElementById('live-status');
+    var requestRevision=++matchRevision;
+    var points=drawMode?drawPoints:observations;
+    if(points.length<2){status.innerHTML='<i></i>Add at least two observations';return}
+    var localDefault=(location.hostname==='127.0.0.1'||location.hostname==='localhost')?'http://127.0.0.1:8000':'';
+    var localApi=window.NOVAMATCH_LOCAL_API_URL||window.NOVAMATCH_API_URL||localDefault;
+    var fallbackApi=window.NOVAMATCH_RENDER_API_URL||'https://novamatch-api.onrender.com';
+    var apiCandidates=[];[localApi,fallbackApi].forEach(function(url){if(url&&apiCandidates.indexOf(url.replace(/\/$/,''))<0)apiCandidates.push(url.replace(/\/$/,''))});
+    button.disabled=true;map.setLayoutProperty('matched','visibility','none');status.innerHTML='<i></i>Computing on NovaMatch · please wait…';
+    try{
+      var payload=JSON.stringify({region:'villanova',algorithm:'HMM',trajectory:{id:'web_'+Date.now(),points:points.map(function(point){return{lon:point[0],lat:point[1]}})}});
+      var result,lastError;
+      for(var apiIndex=0;apiIndex<apiCandidates.length;apiIndex++){
+        var apiBase=apiCandidates[apiIndex],isFallback=apiIndex>0;
+        if(isFallback)status.innerHTML='<i></i>Primary compute is unavailable · switching to backup…';
+        try{
+          var controller=new AbortController(),timeout=setTimeout(function(){controller.abort()},isFallback?45000:15000);
+          var response=await fetch(apiBase+'/api/map-match',{method:'POST',headers:{'Content-Type':'application/json'},body:payload,signal:controller.signal});
+          clearTimeout(timeout);
+          var responseBody=await response.json();
+          if(!response.ok){var responseError=new Error(responseBody.detail||'NovaMatch request failed');responseError.status=response.status;throw responseError}
+          result=responseBody;break;
+        }catch(requestError){lastError=requestError;if(requestError.status&&requestError.status<500)break}
+      }
+      if(!result)throw new Error(lastError&&lastError.name==='AbortError'?'NovaMatch timed out. Please try again.':(lastError&&lastError.message)||'NovaMatch is temporarily unavailable');
+      if(requestRevision!==matchRevision)return;
+      map.getSource('nova-matched').setData({type:'FeatureCollection',features:[result.matched]});map.setLayoutProperty('matched','visibility','visible');
+      var stats=document.querySelectorAll('.demo-stat b');if(stats[0])stats[0].textContent=result.statistics.n_points;if(stats[1])stats[1].textContent=result.statistics.matched_records;if(stats[2])stats[2].textContent=(result.statistics.runtime_ms/1000).toFixed(2)+' s';
+      status.innerHTML='<i></i>Complete · live network path recovered';
+    }catch(error){status.innerHTML='<i></i>'+error.message}
+    finally{button.disabled=false}
+  });
+})();
+</script>
+
+<script src="/assets/novamatch/home-anim.js" defer></script>

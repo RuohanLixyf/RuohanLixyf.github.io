@@ -1,0 +1,76 @@
+---
+layout: novamatch
+title: "Network Translation · NovaMatch"
+permalink: /novamatch/network-translation/
+author_profile: false
+toc: false
+page_class: page--novamatch
+---
+
+{% include novamatch-style.html %}
+{% include novamatch-academic-style.html %}
+{% include novamatch-home-style.html %}
+
+<div class="nova nm-ac nm-home">
+{% include novamatch-nav.html active="translation" %}
+<main>
+
+<section class="hx-hero vx-hero">
+  <canvas class="hx-city" id="vx-city" aria-hidden="true"></canvas>
+  <div class="hx-shade"></div>
+  <div class="ac-wrap hx-in">
+    <div class="sp-brand">{% include novamatch-logo.html %}<span><b>Nova</b><i>Match</i><em>Translate</em></span></div>
+    <p class="sp-kicker">Network translation</p>
+    <h1 class="sp-tag">Planning-ready outputs without invented travel.</h1>
+    <p class="hx-copy">Planning networks leave out most local streets. NovaMatch keeps the road movements the data supports and records the rest as travel through zones, so link volumes and zone flows reflect what was observed.</p>
+    <div class="hm-actions"><a class="hm-btn primary" href="#how">See how it works</a><a class="hm-btn" href="#projects">Applied projects</a></div>
+  </div>
+  <div class="hx-cap vx-legend">
+    <span class="vx-k"><i class="vx-flow"></i>Planning link volume</span>
+    <span class="vx-k"><i class="vx-taz"></i>TAZ pass-through</span>
+    <span class="vx-k"><i class="vx-con"></i>Connector usage (size = share of trips using it)</span>
+    <span class="vx-src">VDOT Richmond/Tri-Cities planning model · translated connected-vehicle trips</span>
+  </div>
+</section>
+
+<section class="hm-sec"><div class="ac-wrap hm-two">
+  <div><h2 class="hm-h">What you get</h2><ul class="hm-users"><li><b>Trustworthy link volumes</b><span>No phantom traffic on planning links.</span></li><li><b>Zone-level flows</b><span>Pass-through counts that match what happened.</span></li><li><b>Real entry and exit points</b><span>Where trips actually join and leave the network.</span></li></ul></div>
+  <div><h2 class="hm-h">How it works</h2><ol class="sp-steps"><li><small>1</small><b>Read the evidence</b><span>How close each point is to planning roads and zones.</span></li><li><small>2</small><b>Decide road or zone</b><span>Keep a road only where the data supports it.</span></li><li><small>3</small><b>Build the record</b><span>A hybrid sequence: link → zone → link.</span></li></ol></div>
+</div></section>
+
+<section class="hm-sec hm-alt" id="how"><div class="ac-wrap"><h2 class="hm-h">Forced matching vs. selective translation</h2>
+  <div class="vx-pair">
+  <figure class="sp-tile vx-tile"><div class="hv-vis"><canvas id="hv-trans" aria-hidden="true"></canvas><span class="hv-tag" id="hv-trans-tag">Forced matching</span></div><figcaption>A virtual trip on the real VDOT planning network, TAZs and connectors.</figcaption></figure>
+  <div class="vx-side"><h3>Two ways to record the same trip</h3><ol><li><b>Forced matching</b> pushes every point onto planning links, inventing travel on roads the trip never used.</li><li><b>Selective translation</b> keeps only the links the data supports.</li><li>The rest becomes <b>travel through zones</b>, entering and leaving at real connectors.</li><li>Result: <b>link → zone → link</b>, ready for calibration.</li></ol></div>
+  </div>
+</div></section>
+<section class="hm-sec" id="explorer"><div class="ac-wrap"><h2 class="hm-h">Explore the VDOT results</h2>
+  <p class="hm-lede">The interactive connector-usage demo on the real Richmond/Tri-Cities network. <a href="/connector-usage/" target="_blank" rel="noopener">Open full screen ↗</a></p>
+  <div class="px-embed"><iframe src="/connector-usage/" title="VDOT connector usage demo" loading="lazy"></iframe></div>
+</div></section>
+<style>.vx-pair{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center;margin-top:14px}.vx-pair .vx-tile{margin:0}.vx-pair .vx-tile .hv-vis{height:360px}.vx-pair .sp-fig img{max-width:100%}.vx-side h3{margin:0 0 10px;font-size:17px}.vx-side ol{margin:0;padding-left:20px;color:var(--muted);line-height:1.7;font-size:14.5px}.vx-side ol b{color:var(--ink,#10233f)}.px-embed{margin-top:18px;border:1px solid rgba(16,35,63,.12);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(16,35,63,.08);background:#f8f5ee}.px-embed iframe{display:block;width:100%;height:min(82vh,820px);border:0}@media(max-width:860px){.vx-pair{grid-template-columns:1fr}}</style>
+
+<section class="hm-sec" id="projects"><div class="ac-wrap"><h2 class="hm-h">In use</h2>
+  <article class="sp-proj sp-proj-logo">
+    <div>
+      <span class="hm-step">Collaborative project · VDOT</span>
+      <h3>Calibrating the VDOT Richmond regional planning model with real connected-vehicle data</h3>
+      <p class="sp-proj-lede">Real connected-vehicle trips are translated onto the VDOT planning network to check the model against observed travel. Two issues stand out:</p>
+      <ul>
+        <li><b>Connector usage:</b> trips rarely enter and leave the network where the model's zone connectors assume.</li>
+        <li><b>Route similarity:</b> observed routes often differ from the model's paths.</li>
+      </ul>
+      <p>Partners: Virginia Department of Transportation · George Mason University · Villanova University</p>
+      <a class="sp-proj-link" href="/connector-usage/">Connector Usage interactive story →</a>
+    </div>
+    <img src="/images/logos/vdot.png" alt="Virginia Department of Transportation" loading="lazy">
+  </article>
+</div></section>
+
+<section class="hm-sec hm-alt"><div class="ac-wrap"><h2 class="hm-h">Research</h2><div class="sp-paper"><div><span class="ac-badge">Under review</span><h3>Selective Trajectory Translation for Transportation Planning Networks: A Hybrid Road–Zone Representation</h3><p>Ruohan Li, Shanjiang Zhu, Chenfeng Xiong · under review at <i>Transportation Research Part C: Emerging Technologies</i></p></div></div></div></section>
+
+{% include novamatch-next.html here="tr" %}
+</main>
+{% include novamatch-footer.html %}
+</div>
+<script src="/assets/novamatch/home-anim.js" defer></script>
