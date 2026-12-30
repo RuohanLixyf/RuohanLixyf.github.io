@@ -695,7 +695,7 @@ function go(i) {
   $('card').innerHTML = s.card; $('note').textContent = s.note;
   [...rail.children].forEach(b => b.classList.toggle('on', b.dataset.ch === s.ch));
   [...tl.children].forEach((sp, j) => { sp.classList.toggle('done', j < cur); sp.querySelector('i').style.width = j < cur ? '100%' : '0'; });
-  const on = rail.querySelector('.on'); on && on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const on = rail.querySelector('.on'); if (on) { const r = rail.getBoundingClientRect(), o = on.getBoundingClientRect(); if (o.left < r.left || o.right > r.right) rail.scrollLeft += o.left - r.left - 8; if (o.top < r.top || o.bottom > r.bottom) rail.scrollTop += o.top - r.top - 8; }  // scroll only the rail, never the page (keeps embedding pages at the top)
   render();
   $('clock').textContent = mmss(startOf(cur)) + ' / ' + mmss(TOTAL);
   history.replaceState(null, '', location.pathname + location.search + '#' + (cur + 1));
