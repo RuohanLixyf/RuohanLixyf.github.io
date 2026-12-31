@@ -748,7 +748,8 @@ page_class: page--rx
   var _o2 = open; open = function (k) { if (k === 'core') { setAlgo('recover'); hT0 = 0; } _o2(k); };
 
   /* ---------- presenter: as each module reaches the front it opens by itself; any input spreads everything out ---------- */
-  var IDLE = 3500, idleT = null, presT = null, algoT = [];
+  var IDLE = 3500, idleT = null, presT = null, algoT = [], seen = {};   /* once every module has been presented with no input, the intro replays */
+  window.rxTreeReset = function () { stopPresent(); appear = 0; seen = {}; coreShown = false; prevTh = {}; mode = 'tree'; };
   function present(k) {
     if (presenting) return;
     if (k === 'a' && !coreShown) { coreShown = true; presentOne('core', 3 * 5200, function () { presentOne('a', 4800); }); return; }
@@ -758,12 +759,13 @@ page_class: page--rx
   function presentOne(k, dur, then) {
     presenting = k; open(k);
     if (k === 'core') algoT = ['represent', 'translate'].map(function (a, i) { return setTimeout(function () { setAlgo(a); }, 5200 * (i + 1)); });
-    presT = setTimeout(function () { close(); presenting = null; algoT.forEach(clearTimeout); algoT = []; if (then && mode === 'tree') setTimeout(then, 500); }, dur);
+    presT = setTimeout(function () { close(); presenting = null; algoT.forEach(clearTimeout); algoT = []; seen[k] = 1;
+      if (mode === 'tree' && ['core', 'a', 'b', 's', 'd', 'p'].every(function (q) { return seen[q]; }) && window.rxReplay) { seen = {}; setTimeout(function () { if (mode === 'tree' && !presenting) { window.rxReplay(); } }, 1500); return; } if (then && mode === 'tree') setTimeout(then, 500); }, dur);
   }
   function stopPresent() { if (presenting) { clearTimeout(presT); algoT.forEach(clearTimeout); algoT = []; presenting = null; close(); } }
   function backToTree() { if (stage.querySelector('.hub:hover')) { idleT = setTimeout(backToTree, IDLE); return; } close(); mode = 'tree'; prevTh = {}; }
   ['mousemove', 'mousedown', 'wheel', 'keydown', 'touchstart'].forEach(function (ev) {
-    window.addEventListener(ev, function () { stopPresent(); mode = 'spread'; clearTimeout(idleT); idleT = setTimeout(backToTree, IDLE); }, { passive: true });
+    window.addEventListener(ev, function () { seen = {}; stopPresent(); mode = 'spread'; clearTimeout(idleT); idleT = setTimeout(backToTree, IDLE); }, { passive: true });
   });
   var hk = (location.hash || '').slice(1); if (['core','a','b','d','p','s'].indexOf(hk) >= 0) { mode = 'spread'; setTimeout(function () { open(hk); }, 300); }
 
@@ -829,7 +831,14 @@ page_class: page--rx
       dots = [].slice.call(document.querySelectorAll('#ix-dots i')), bar = document.getElementById('ix-bar');
   if (dots.length > 5) dots.slice(5).forEach(function (d) { d.remove(); }); dots = dots.slice(0, 5);
   function E(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-  function finish() { if (done) return; done = true; window.rxIntroDone = true; sec.classList.add('done'); document.body.classList.remove('ix-lock'); setTimeout(function () { sec.style.display = 'none'; }, 950); }
+  var replaying = false;
+  window.rxReplay = function () {
+    if (!done || EMB) return; done = false; replaying = true; window.rxIntroDone = false; if (window.rxTreeReset) window.rxTreeReset();
+    t0 = 0; last = 0; scene = -1; sec.style.display = ''; sec.classList.remove('done'); document.body.classList.add('ix-lock', 'nav-hide');
+    if (tctx) tctx.clearRect(0, 0, W, H); P.forEach(function (q) { q.px = null; q.py = null; }); requestAnimationFrame(frame);
+  };
+  ['mousemove', 'mousedown', 'wheel', 'keydown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { if (replaying && !done) finish(); }, { passive: true }); });
+  function finish() { if (done) return; done = true; replaying = false; window.rxIntroDone = true; sec.classList.add('done'); document.body.classList.remove('ix-lock'); setTimeout(function () { sec.style.display = 'none'; }, 950); }
   document.getElementById('ix-skip').addEventListener('click', function (e) { e.preventDefault(); finish(); });
   function mk() { var c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; var x = c.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, x]; }
   function build() {
