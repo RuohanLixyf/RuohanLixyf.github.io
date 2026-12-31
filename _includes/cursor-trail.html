@@ -1,0 +1,58 @@
+<script>
+/* site-wide cursor light trail: every stroke gets its own colour, wobble and sparks, then fades.
+   Adapts to the background under the cursor (glow on dark, ink on light). */
+(function () {
+  if (window.top !== window || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  var cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
+  cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9998';
+  var g = cv.getContext('2d'), W = 0, H = 0, pts = [], sp = [], last = 0, st = null, run = false;
+  var DARK = [['46,169,232', '159,220,251'], ['255,209,102', '255,240,200'], ['179,157,255', '220,210,255'], ['126,224,195', '210,255,240'], ['255,140,110', '255,215,200']];
+  var LIGHT = [['46,169,232', '11,92,173'], ['240,160,40', '196,110,10'], ['140,110,240', '90,60,200'], ['40,190,150', '10,130,100'], ['240,100,80', '200,60,45']];
+  function size() { var d = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }
+  function attach() { if (!cv.parentNode) document.body.appendChild(cv); size(); }
+  if (document.body) attach(); else document.addEventListener('DOMContentLoaded', attach);
+  window.addEventListener('resize', size);
+  function isDark(x, y) {
+    var el = document.elementFromPoint(x, y);
+    while (el && el.nodeType === 1) {
+      var cs = getComputedStyle(el), bg = cs.backgroundColor, m = bg.match(/[\d.]+/g);
+      if (el.tagName === 'CANVAS' || el.tagName === 'IFRAME') return true;
+      if (cs.backgroundImage && cs.backgroundImage !== 'none' && /gradient/.test(cs.backgroundImage)) { var n = cs.backgroundImage.match(/rgba?\(([^)]+)\)/); if (n) m = n[1].split(/\s*,\s*/); }
+      if (m && (m.length < 4 || +m[3] > .3)) return (.299 * m[0] + .587 * m[1] + .114 * m[2]) < 128;
+      el = el.parentElement;
+    }
+    return false;
+  }
+  function stroke(x, y) { var dk = isDark(x, y), P = dk ? DARK : LIGHT, c = P[Math.floor(Math.random() * P.length)];
+    return { dk: dk, c: c[0], h: c[1], f: .004 + Math.random() * .012, a: 4 + Math.random() * 14, w: 1.2 + Math.random() * 2.2, life: 650 + Math.random() * 700, ph: Math.random() * 6.28, sp: Math.random() < .5 ? 1 : -1 }; }
+  window.addEventListener('mousemove', function (e) {
+    if (!cv.parentNode || document.body.classList.contains('ix-lock')) return;
+    var x = e.clientX, y = e.clientY, now = performance.now();
+    if (!st || now - last > 350) st = stroke(x, y);
+    var p = pts[pts.length - 1], same = p && p.s === st, d = same ? Math.hypot(x - p.x, y - p.y) : 0;
+    pts.push({ x: x, y: y, t: now, s: st, d: (same ? p.d : 0) + d });
+    var n = Math.min(4, 1 + d / 12); for (var i = 0; i < n; i++) if (Math.random() < .6) sp.push({ x: x, y: y, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6 - .15, t: now, l: 500 + Math.random() * 900, c: st.dk ? st.h : st.c, dk: st.dk, r: .6 + Math.random() * 1.6 });
+    last = now; if (!run) { run = true; requestAnimationFrame(draw); }
+  }, { passive: true });
+  function off(i, now) { var q = pts[i], s = q.s, n2 = pts[i + 1] && pts[i + 1].s === s ? pts[i + 1] : q, p2 = pts[i - 1] && pts[i - 1].s === s ? pts[i - 1] : q;
+    var dx = -(n2.y - p2.y), dy = n2.x - p2.x, L = Math.hypot(dx, dy) || 1, w = Math.sin(q.d * s.f * 6.28 + s.ph + now * .004 * s.sp) * s.a * Math.max(0, 1 - (now - q.t) / s.life);
+    return [q.x + dx / L * w, q.y + dy / L * w]; }
+  function draw(now) {
+    g.clearRect(0, 0, W, H); g.lineCap = 'round';
+    while (pts.length && now - pts[0].t > pts[0].s.life) pts.shift();
+    var O = []; for (var i = 0; i < pts.length; i++) O.push(off(i, now));
+    for (i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i]; if (a.s !== b.s) continue;
+      var s = b.s, k = 1 - (now - b.t) / s.life; if (k <= 0) continue;
+      g.globalCompositeOperation = s.dk ? 'lighter' : 'source-over';
+      g.strokeStyle = 'rgba(' + s.c + ',' + ((s.dk ? .16 : .12) * k).toFixed(3) + ')'; g.lineWidth = s.w * 6 * k; g.beginPath(); g.moveTo(O[i - 1][0], O[i - 1][1]); g.lineTo(O[i][0], O[i][1]); g.stroke();
+      g.strokeStyle = 'rgba(' + s.h + ',' + ((s.dk ? .85 : .75) * k).toFixed(3) + ')'; g.lineWidth = s.w * k; g.beginPath(); g.moveTo(O[i - 1][0], O[i - 1][1]); g.lineTo(O[i][0], O[i][1]); g.stroke();
+    }
+    for (var j = sp.length - 1; j >= 0; j--) { var q = sp[j], e = (now - q.t) / q.l; if (e >= 1) { sp.splice(j, 1); continue; }
+      q.x += q.vx; q.y += q.vy; q.vy += .004; g.globalCompositeOperation = q.dk ? 'lighter' : 'source-over';
+      g.fillStyle = 'rgba(' + q.c + ',' + ((1 - e) * (q.dk ? 1 : .7)).toFixed(3) + ')'; g.beginPath(); g.arc(q.x, q.y, q.r * (1 - e * .5), 0, 6.283); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+    if (pts.length || sp.length) requestAnimationFrame(draw); else { run = false; g.clearRect(0, 0, W, H); }
+  }
+})();
+</script>

@@ -148,7 +148,6 @@ page_class: page--rx
   .panel > * { opacity: 0; transform: translateY(12px); transition: opacity .4s, transform .5s cubic-bezier(.2,.8,.2,1); }
   .hub.on .panel > * { opacity: 1; transform: none; transition-delay: calc(.08s + var(--i, 0) * .07s); }
   .panel { scrollbar-width: none; -ms-overflow-style: none; } .panel::-webkit-scrollbar { display: none; }
-  .hub-p .p-grid { grid-template-columns: repeat(3, minmax(0,1fr)) !important; gap: .55rem; }
   .hub-p .pj { padding: .55rem .7rem; } .page__content .hub-p .pj p { font-size: 11px; }
   .p-head { display: flex; align-items: baseline; gap: .6rem; padding-bottom: .55rem; border-bottom: 1px solid rgba(255,255,255,.08); }
   .p-head small { font-size: 9.5px; font-weight: 800; letter-spacing: .18em; color: var(--c); }
@@ -226,6 +225,40 @@ page_class: page--rx
   .sc ul.det li::before { content: ""; position: absolute; left: 0; top: .5em; width: 5px; height: 5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
   .page__content .sc ul.det li:last-child { color: var(--mut); }
 
+
+  /* ---------- airy panel content: no boxed cards, just content with room to breathe ---------- */
+  .hub-a .panel, .hub-b .panel, .hub-d .panel, .hub-p .panel, .hub-s .panel { padding: 1.7rem 2.4rem 1.9rem; gap: 1.3rem; border: 0; border-radius: 32px;
+    background: radial-gradient(130% 110% at 50% 35%, rgba(5,30,64,.93) 0%, rgba(4,24,52,.86) 60%, rgba(3,18,40,.55) 100%);
+    box-shadow: 0 0 90px 30px rgba(3,18,40,.55); }
+  .p-head { border-bottom: 0; padding-bottom: 0; gap: .8rem; }
+  .page__content .p-head h2 { font-size: 19px; font-weight: 600; }
+  .p-head::after { content: ""; flex: 0 0 60px; height: 1px; align-self: center; background: linear-gradient(90deg, var(--c), transparent); order: 1; }
+  .p-head span { order: 2; }
+  /* papers */
+  .p-grid.sx { gap: 2rem; }
+  .sc, .sc:hover { background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  .sc-img { margin: 0; height: 130px; border-radius: 12px; box-shadow: 0 0 30px color-mix(in srgb, var(--c) 18%, transparent); }
+  .sc-body { padding: .85rem 0 0; gap: .4rem; }
+  .page__content .sc h3 { font-size: 15px; }
+  .page__content .sc p { font-size: 12.5px; line-height: 1.6; }
+  .page__content .sc p.key { background: none; padding: 0 0 0 .7rem; border-left: 2px solid var(--c); border-radius: 0; }
+  .sc-foot { padding-top: .7rem; }
+  /* data */
+  .dt { gap: 2.4rem; }
+  .page__content .dt p { line-height: 1.7; }
+  .stats { gap: 1.1rem 1.6rem; margin: 1.2rem 0; }
+  .stats div { padding: 0 0 0 .8rem; background: none; border: 0; border-left: 2px solid rgba(126,224,195,.45); border-radius: 0; }
+  .stats b { font-size: 19px; }
+  /* projects */
+  .hub-p .p-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)) !important; gap: 1.7rem 2.6rem; }
+  .pj, .hub-p .pj { padding: 0 0 0 1rem; gap: .45rem; background: none; border: 0; border-left: 2px solid rgba(179,157,255,.3); border-radius: 0; }
+  .pj:hover { background: none; border-left-color: var(--p); transform: translateX(3px); }
+  .pj-top { height: auto; justify-content: flex-start; gap: .8rem; }
+  .pj-top img { height: 20px; }
+  .page__content .pj h3 { font-size: 13.5px; line-height: 1.4; }
+  .page__content .pj p, .page__content .hub-p .pj p { font-size: 12px; line-height: 1.6; color: #a9c0da; }
+  .scale-view { border: 0; border-radius: 22px; background: radial-gradient(100% 100% at 50% 30%, rgba(46,169,232,.1), transparent 75%); }
+  @media (max-width: 900px) { .hub-a .panel, .hub-b .panel, .hub-d .panel, .hub-p .panel, .hub-s .panel { padding: 1.2rem 1.2rem 1.4rem; } }
 
   /* auto-hiding navigation: hidden during the intro, revealed by moving the pointer to the top afterwards */
   .masthead { position: fixed !important; top: 0; left: 0; right: 0; z-index: 60; animation: none !important; transition: transform .45s cubic-bezier(.2,.8,.2,1), box-shadow .3s; }
@@ -411,7 +444,7 @@ page_class: page--rx
       </button>
       <div class="panel">
         <div class="p-head" style="--i:0"><small>APPLIED</small><h2>Sponsored &amp; Collaborative Projects</h2><span>6 projects</span></div>
-        <div class="p-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="p-grid">
           <article class="pj" style="--i:1"><div class="pj-top"><img src="/images/logos/dvrpc.png" alt="DVRPC"><span class="per on">2026 – now</span></div><h3>Regional Land Use Modeling &amp; Future-Year Scenarios</h3><p>Calibration, validation and scenario development.</p></article>
           <article class="pj" style="--i:2"><div class="pj-top"><span class="nm">Human Centered Cities Lab</span><span class="per on">2026 – now</span></div><h3>From Data to Design: Pedestrian Infrastructure for Well-Being</h3><p>GPS trajectories + built environment + experience data.</p></article>
           <article class="pj" style="--i:3"><div class="pj-top"><img src="/images/logos/penndot.png" alt="PennDOT"><span class="per on">2026 – now</span></div><h3>Enhanced Vehicle Inspection Station Research</h3><p>Statewide coverage, saturation and audit-priority metrics.</p></article>
@@ -945,5 +978,6 @@ page_class: page--rx
   }, { passive: true });
 })();
 </script>
+
 
 
