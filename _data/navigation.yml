@@ -1,5 +1,12 @@
 # main links links
 main:
+  - title: "NovaMatch"
+    url: /novamatch/
+    class: nav-novamatch
+
+  - title: "Research"
+    url: /Researches/
+
   - title: "Publications"
     url: /publications/
 
@@ -9,8 +16,6 @@ main:
 #  - title: "Awards"
 #    url: /Rewards/
 
-  - title: "Research"
-    url: /Researches/
 #- title: "Resherchs"
 #    url: /Resherchs/    
 

@@ -46,12 +46,12 @@
   /* ---------- data-driven scenes ---------- */
   function start() {
     var D = window.NM_HOME; if (!D) return;
-    cityHero(D.phl, {id:'hx-city', mode:'full'}); cityHero(D.phl, {id:'mx-city', mode:'match'}); cityHero(D.phl, {id:'px-city', mode:'pm'}); matchCard(D.trip); layerCard(D.trip); transCard(D.vdot);
+    cityHero(D.phl, {id:'hx-city', mode:'flow'}); cityHero(D.phl, {id:'mx-city', mode:'match'}); cityHero(D.phl, {id:'px-city', mode:'pm'}); matchCard(D.trip); layerCard(D.trip); transCard(D.vdot);
   }
 
   function cityHero(c, cfg) {
     var cv = document.getElementById(cfg.id); if (!cv || !c) return;
-    var MODE = cfg.mode, FULL = MODE === 'full';
+    var MODE = cfg.mode, FLOW = MODE === 'flow', FULL = MODE === 'full' || FLOW;
     var cap = cv.parentNode.querySelector('.hx-cap span') || document.querySelector('.hx-cap span');
     var X0 = c.o[0], Y0 = c.o[1], Q = 1e5;
     var dec = function (a) { var o = [], x = 0, y = 0; for (var i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; o.push([X0 + x / Q, Y0 + y / Q]); } return o; };
@@ -65,6 +65,7 @@
     var CAPS = ['Raw location points', 'PM-Tree · each point weighted by reliability', 'PM-Tree · keep only the high-priority points', 'Map matching · kept points snapped to roads', 'Link volumes from matched trips · Philadelphia County', 'Planning network · link volumes, TAZ pass-through and connectors'];
     if (MODE === 'match') { KEEP = -1; T_RAW = T_W = T_KEEP = 2600; T_MATCH = 9000; T_OUT = 12500; T_VOL = T_PLAN = T_PLANIN = T_END = 1e9;
       CAPS = ['Raw location points · noisy, sparse, off the road', '', '', 'Sup-HMM map matching · each point snapped to its road', 'Matched routes · ready for volumes, speeds and OD']; }
+    if (FLOW) { T_RAW = T_W = T_KEEP = 0; T_MATCH = -400; T_VOL = 1800; T_PLAN = T_PLANIN = T_END = T_OUT = Infinity; }
     var TH = [0.89, 0.7, 0.43, -1];
     if (MODE === 'pm') { T_RAW = 2400; T_W = 4200; T_OUT = T_W + TH.length * 2000 + 1200; T_KEEP = T_MATCH = T_VOL = T_PLAN = T_PLANIN = T_END = 1e9;
       CAPS = ['Raw location points', 'PM-Tree · each point weighted by priority']; }
@@ -215,7 +216,7 @@
         }
         return;
       }
-      if (t < T_KEEP) {
+      if (FLOW) { /* flow-only hero: no raw / PM-Tree / matching stages */ } else if (t < T_KEEP) {
         // 1) raw points appear; 2) each grows to its PM-Tree weight; 3) low-priority points fade, high-priority stay
         setStage(t < T_RAW ? 0 : t < T_W ? 1 : 2);
         var ap = ease(t / 1200), gw = ease((t - T_RAW) / 1100), drop = ease((t - T_W) / 1400);
@@ -280,6 +281,7 @@
     var S = {};
     function layout() {
       var s = sizeCanvas(cv); ctx = s.ctx; W = s.w; H = s.h;
+      if (W < 2 || H < 2) { setTimeout(layout, 600); return; }   // hidden (e.g. inside a closed panel): try again later
       var lon = b[2] - b[0], lat = b[3] - b[1], pad = 0.06;
       P = projector([b[0] - lon * pad, b[1] - lat * pad, b[2] + lon * pad, b[3] + lat * pad], { x: 0, y: 0, w: W, h: H }, 'cover');
       var d = Math.min(2, window.devicePixelRatio || 1); netC = document.createElement('canvas'); netC.width = W * d; netC.height = H * d;
@@ -303,7 +305,7 @@
       S.pts.forEach(function (p) { var best = 1e9, bx = p.x, by = p.y, bd = 0; for (var i = 1; i < S.truth.length; i++) { var a = S.truth[i - 1], c = S.truth[i], dx = c[0] - a[0], dy = c[1] - a[1], l2 = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l2)), x = a[0] + u * dx, y = a[1] + u * dy, dd = (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y); if (dd < best) { best = dd; bx = x; by = y; bd = S.TL[i - 1] + u * Math.sqrt(l2); } } p.sx = bx; p.sy = by; p.d = bd; });
       frame(reduce ? period * 0.7 : 0);
     }
-    function frame(ms) { ctx.clearRect(0, 0, W, H); ctx.drawImage(netC, 0, 0, W, H); drawFrame(S, ms % period); }
+    function frame(ms) { if (!netC || !netC.width) return; ctx.clearRect(0, 0, W, H); ctx.drawImage(netC, 0, 0, W, H); drawFrame(S, ms % period); }
     function loop(now) { if (!running) return; if (!t0) t0 = now; frame(now - t0); requestAnimationFrame(loop); }
     layout(); var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(layout, 200); });
     if (!reduce) onVisible(cv, function (v) { if (v && !running) { running = true; t0 = 0; requestAnimationFrame(loop); } else if (!v) running = false; });
@@ -357,7 +359,7 @@
     var ctx, W, H, P, baseC, S = null, running = false, t0 = 0, period = 9000;
     function pl(c, p) { c.beginPath(); p.forEach(function (q, i) { var a = P(q); i ? c.lineTo(a[0], a[1]) : c.moveTo(a[0], a[1]); }); }
     function layout() {
-      var s = sizeCanvas(cv); ctx = s.ctx; W = s.w; H = s.h; P = projector(B, { x: 0, y: 0, w: W, h: H }, 'cover');
+      var s = sizeCanvas(cv); ctx = s.ctx; W = s.w; H = s.h; if (W < 2 || H < 2) { setTimeout(layout, 600); return; } P = projector(B, { x: 0, y: 0, w: W, h: H }, 'cover');
       var d = Math.min(2, window.devicePixelRatio || 1); baseC = document.createElement('canvas'); baseC.width = W * d; baseC.height = H * d;
       var n = baseC.getContext('2d'); n.setTransform(d, 0, 0, d, 0, 0); n.lineCap = 'round'; n.lineJoin = 'round';
       n.fillStyle = '#f8f5ee'; n.fillRect(0, 0, W, H);
@@ -379,6 +381,7 @@
       frame(reduce ? 7000 : 0);
     }
     function frame(ms) {
+      if (!baseC || !baseC.width) return;
       var c = ctx; c.clearRect(0, 0, W, H); c.drawImage(baseC, 0, 0, W, H);
       var sel = ms >= 4500, u = ease(((sel ? ms - 4500 : ms) - 300) / 2400);
       // O / TAZ / D zones

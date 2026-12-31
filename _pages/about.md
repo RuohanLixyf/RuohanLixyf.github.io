@@ -1193,6 +1193,9 @@ redirect_from:
     background: #6b7f99;
   }
 
+  .hb-new{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;background:#e5484d;color:#fff;font-size:.62em;font-weight:700;letter-spacing:.04em;vertical-align:middle;animation:hbNew 1.8s ease-in-out infinite}
+  @keyframes hbNew{50%{opacity:.55}}
+  @media (prefers-reduced-motion: reduce){.hb-new{animation:none}}
   .hb-date {
     font-weight: 600;
     color: #0b1f44;
@@ -2513,6 +2516,7 @@ redirect_from:
           <button type="button" class="hb-viewall" aria-expanded="false" aria-controls="hb-updates-archive">View All <span aria-hidden="true">&rarr;</span></button>
         </div>
         <ul class="hb-timeline">
+          <li><span class="hb-date">Jan 2027</span><span><span class="hb-new" style="margin:0 6px 0 0">NEW</span>Two posters at TRB 2027, part of <a href="/novamatch/">NovaMatch</a> · <b>Tue, Jan 12, 10:30 AM–12:15 PM</b> · Walter E. Washington Convention Center, Washington, D.C.<br>• <a href="/novamatch/trajectory-representation/"><em>How Much of a Trajectory Is Needed?</em></a> (Poster Session 3084)<br>• <a href="/novamatch/network-translation/"><em>Do Observed Trips Follow Zone Connector Assumptions?</em></a> (Poster Session 3085)</span></li>
           <li>
             <span class="hb-date">Oct 2026</span>
             <span>
@@ -2528,6 +2532,7 @@ redirect_from:
         </ul>
         <div class="hb-archive" id="hb-updates-archive" hidden>
           <ul>
+            <li><strong>01/2027:</strong> Presenting two posters at the <strong>TRB 106th Annual Meeting</strong> <span style="color:#32B5FF">(Tuesday, Jan 12, 2027, 10:30 AM–12:15 PM, Walter E. Washington Convention Center, Washington, D.C.; Poster Sessions 3084 and 3085)</span>: <em>How Much of a Trajectory Is Needed?</em> (<a href="/pm-tree/">interactive demo</a>) and <em>Do Observed Trips Follow Zone Connector Assumptions?</em> (<a href="/connector-usage/">interactive demo</a>).</li>
             <li><strong>2026:</strong> 🎉 My first paper from my Ph.D. journey, <em>Taming Volatile Trajectories: Sup-HMM, a Bayesian-Optimized Hidden Markov Model for Map Matching of Location-Based Service Data</em>, has been accepted as a regular paper by <strong>IEEE Transactions on Intelligent Transportation Systems (IEEE T-ITS)</strong> on 27-Sep-2026!</li>
             <li><strong>2027:</strong> Three of my papers have been accepted for presentation at the <strong>TRB 106th Annual Meeting</strong>! 🎉</li>
             <li><strong>07/2026:</strong> Our lab's latest dataset paper, <strong>Complete Trip: A Linked Multimodal Human Mobility Dataset</strong>, is now publicly available on arXiv. <a href="https://arxiv.org/abs/2607.15436">arXiv</a>.</li>

@@ -17,7 +17,7 @@
               {% else %}
               {% assign domain = base_path %}
             {% endif %}
-            <li class="masthead__menu-item"><a href="{{ domain }}{{ link.url }}">{{ link.title }}</a></li>
+            <li class="masthead__menu-item{% if link.class %} {{ link.class }}{% endif %}"><a href="{{ domain }}{{ link.url }}">{{ link.title }}</a></li>
           {% endfor %}
         </ul>
         <ul class="hidden-links hidden"></ul>
@@ -29,10 +29,15 @@
               {% else %}
               {% assign domain = base_path %}
             {% endif %}
-            <li class="masthead__menu-item"><a href="{{ domain }}{{ link.url }}">{{ link.title }}</a></li>
+            <li class="masthead__menu-item{% if link.class %} {{ link.class }}{% endif %}"><a href="{{ domain }}{{ link.url }}">{{ link.title }}</a></li>
           {% endfor %}
         </ul>
       </nav>
     </div>
   </div>
 </div>
+
+<style>
+.masthead__menu-item.nav-novamatch a{color:#0b6fb8!important;font-weight:700;background:linear-gradient(90deg,#2ea9e8,#073b7a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.masthead__menu-item.nav-novamatch a:hover{-webkit-text-fill-color:#2ea9e8}
+</style>
