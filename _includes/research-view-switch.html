@@ -1,0 +1,76 @@
+<!-- Research view switch: a two-state "Universe / Classic" toggle with a portal transition.
+     include param: view = "universe" | "classic" -->
+<style>
+  .rvs { position: fixed; top: 14px; right: 18px; z-index: 65; display: inline-flex; align-items: center; padding: 3px; border-radius: 999px;
+    font: 700 11.5px/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: .02em; user-select: none;
+    transition: top .45s cubic-bezier(.2,.8,.2,1), opacity .4s; }
+  .rvs a, .page__content .rvs a { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: .35rem; padding: .42rem .8rem; border-radius: 999px; text-decoration: none; transition: color .35s; }
+  .rvs svg { width: 13px; height: 13px; }
+  .rvs .rvs-knob { position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 999px; transition: left .5s cubic-bezier(.65,0,.35,1), width .5s cubic-bezier(.65,0,.35,1); }
+  /* dark (universe) */
+  .rvs.dark { background: rgba(6,30,62,.72); border: 1px solid rgba(127,211,255,.32); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 0 18px rgba(46,169,232,.18); }
+  .rvs.dark a { color: #8fb3d4; }
+  .rvs.dark a.on { color: #fff; }
+  .rvs.dark .rvs-knob { background: linear-gradient(120deg, #2ea9e8, #0b5cad); box-shadow: 0 0 14px rgba(46,169,232,.55); }
+  /* light (classic) */
+  .rvs.light { position: absolute; top: .2rem; right: 0; background: #eef3f9; border: 1px solid #d5e0ec; }
+  .rvs.light a { color: #5a6f86; }
+  .rvs.light a.on { color: #fff; }
+  .rvs.light .rvs-knob { background: #073b7a; box-shadow: 0 2px 8px rgba(7,59,122,.3); }
+  .rvs a:not(.on):hover { color: #2ea9e8; }
+  body:not(.nav-hide) .rvs.dark { top: 70px; }
+  body.ix-lock .rvs { opacity: 0; pointer-events: none; }
+  /* portal */
+  .rvs-portal { position: fixed; inset: 0; z-index: 9999; pointer-events: none; clip-path: circle(0 at var(--x,90%) var(--y,5%)); }
+  .rvs-portal.to-universe { background: radial-gradient(circle at var(--x) var(--y), #0b3d73 0, #051a35 45%, #020b18 100%); }
+  .rvs-portal.to-classic { background: radial-gradient(circle at var(--x) var(--y), #ffffff 0, #eef3f9 70%); }
+  .rvs-portal.go { transition: clip-path .75s cubic-bezier(.7,0,.3,1); clip-path: circle(150% at var(--x) var(--y)); }
+  .rvs-portal.out { clip-path: circle(150% at var(--x) var(--y)); transition: opacity .6s ease .05s; opacity: 0; }
+  .rvs-portal canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  @media (prefers-reduced-motion: reduce) { .rvs-portal.go { transition: none; } }
+</style>
+{% assign uni = false %}{% if include.view == "universe" %}{% assign uni = true %}{% endif %}
+<div class="rvs {% if uni %}dark{% else %}light{% endif %}" role="group" aria-label="Research view">
+  <span class="rvs-knob"></span>
+  <a href="/Researches/" data-view="universe" class="{% if uni %}on{% endif %}" title="Interactive universe view"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.2" fill="currentColor"/><ellipse cx="8" cy="8" rx="7" ry="3" transform="rotate(-25 8 8)"/></svg>Universe</a>
+  <a href="/Researches/classic/" data-view="classic" class="{% unless uni %}on{% endunless %}" title="Classic list view"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 4h10M3 8h10M3 12h7"/></svg>Classic</a>
+</div>
+<script>
+(function () {
+  var box = document.currentScript.previousElementSibling, knob = box.querySelector('.rvs-knob');
+  function place(a) { knob.style.left = a.offsetLeft + 'px'; knob.style.width = a.offsetWidth + 'px'; }
+  function init() { place(box.querySelector('a.on')); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  window.addEventListener('load', init); window.addEventListener('resize', init);
+
+  /* arriving: the portal colour still covers the page, then dissolves */
+  var came = null; try { came = sessionStorage.getItem('rvs-arrive'); sessionStorage.removeItem('rvs-arrive'); } catch (e) {}
+  if (came) {
+    var p0 = document.createElement('div'); var xy = came.split(',');
+    p0.className = 'rvs-portal to-' + xy[0]; p0.style.setProperty('--x', xy[1]); p0.style.setProperty('--y', xy[2]); p0.style.clipPath = 'none';
+    document.documentElement.appendChild(p0);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { p0.classList.add('out'); setTimeout(function () { p0.remove(); }, 800); }); });
+  }
+
+  box.addEventListener('click', function (e) {
+    var a = e.target.closest('a'); if (!a || a.classList.contains('on') || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    box.querySelector('a.on').classList.remove('on'); a.classList.add('on'); place(a);
+    var r = a.getBoundingClientRect(), x = ((r.left + r.width / 2) / innerWidth * 100).toFixed(1) + '%', y = ((r.top + r.height / 2) / innerHeight * 100).toFixed(1) + '%';
+    var to = a.getAttribute('data-view');
+    var p = document.createElement('div'); p.className = 'rvs-portal to-' + to; p.style.setProperty('--x', x); p.style.setProperty('--y', y);
+    if (to === 'universe') { /* a burst of stars rushing outward inside the portal */
+      var c = document.createElement('canvas'); p.appendChild(c); c.width = innerWidth; c.height = innerHeight;
+      var g = c.getContext('2d'), cx = parseFloat(x) / 100 * innerWidth, cy = parseFloat(y) / 100 * innerHeight, st = [], t0 = performance.now();
+      for (var i = 0; i < 260; i++) st.push({ a: Math.random() * 6.283, v: 120 + Math.random() * 900, s: .5 + Math.random() * 1.6 });
+      (function f(now) { var t = (now - t0) / 1000; if (t > 1.2) return; g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#cfeaff';
+        st.forEach(function (q) { var d = q.v * t * t * 1.4; g.globalAlpha = Math.min(1, t * 3); g.fillRect(cx + Math.cos(q.a) * d, cy + Math.sin(q.a) * d, q.s + d * .004, q.s); });
+        requestAnimationFrame(f); })(t0);
+    }
+    document.documentElement.appendChild(p);
+    try { sessionStorage.setItem('rvs-arrive', to + ',' + x + ',' + y); if (to === 'universe') sessionStorage.setItem('rx-skip-intro', '1'); } catch (e2) {}
+    requestAnimationFrame(function () { requestAnimationFrame(function () { p.classList.add('go'); }); });
+    setTimeout(function () { location.href = a.href; }, 780);
+  });
+})();
+</script>

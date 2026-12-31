@@ -16,15 +16,13 @@ page_class: page--full-research
   #main > article.page--full-research { float: none; width: 100%; max-width: none; margin: 0; padding-right: 0; }
   #main > article.page--full-research .page__inner-wrap { width: 100%; max-width: none; margin: 0; padding: 0; }
 
-  .rs { --ink:#0b1f44; --muted:#5b6b82; --line:rgba(11,31,68,.09); --navy:#073b7a; --sky:#2ea9e8; --a:#2ea9e8; --b:#e0a43a;
+  .rs { position: relative; --ink:#0b1f44; --muted:#5b6b82; --line:rgba(11,31,68,.09); --navy:#073b7a; --sky:#2ea9e8; --a:#2ea9e8; --b:#e0a43a;
     max-width: 1180px; margin: 0 auto; padding: 1.6rem clamp(1rem,4vw,2.5rem) 3rem; color: var(--ink); font-size: 14px; line-height: 1.5; }
   .rs .serif { font-family: "Source Serif 4", "Source Serif Pro", Georgia, serif; }
   .page__content .rs h1, .page__content .rs h2, .page__content .rs h3 { margin: 0; padding: 0; border: 0; color: var(--ink); }
   .page__content .rs p { margin: 0; }
   .page__content .rs a { text-decoration: none; }
 
-  .page__content a.rs-switch { float: right; margin: -.4rem 0 .4rem; padding: .32rem .8rem; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: #073b7a; text-decoration: none; }
-  .page__content a.rs-switch:hover { background: #2ea9e8; }
   /* header */
   .rs-top { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 2rem; align-items: end; padding-bottom: 1.1rem; border-bottom: 1px solid var(--line); }
   .rs-kicker { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--sky); }
@@ -123,7 +121,7 @@ page_class: page--full-research
 </style>
 
 <div class="rs">
-  <a class="rs-switch" href="/Researches/" title="Switch to the interactive view">&#8644; Interactive view</a>
+  {% include research-view-switch.html view="classic" %}
   <header class="rs-top">
     <div>
       <div class="rs-kicker">Research</div>
