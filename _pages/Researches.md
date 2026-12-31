@@ -823,7 +823,7 @@ page_class: page--rx
     ['01 · Observations', 'A universe of location data', 'Hundreds of billions of points of light: every phone, vehicle and logger leaves a trace.'],
     ['02 · Gathering', 'Points gather into movement', 'Observations from the same trips drift together over a street network.'],
     ['03 · Priority', 'Not every point matters equally', 'Each observation carries a different weight. PM-Tree keeps the ones that shape the trip.'],
-    ['04 · Flow', 'Traffic begins to flow', 'Matched to the roads, points become traffic: busy streets crawl in red, free-flowing streets run green.'],
+    ['04 · Flow', 'Movements converge into mobility flows', 'Matched to the roads, individual movements merge into flows: busy corridors crawl in red, free-flowing streets run green.'],
     ['05', 'The NovaMatch Universe', '']];
   var kick = document.getElementById('ix-kick'), title = document.getElementById('ix-title'), sub = document.getElementById('ix-sub'), box = document.getElementById('ix-text'),
       dots = [].slice.call(document.querySelectorAll('#ix-dots i')), bar = document.getElementById('ix-bar');
