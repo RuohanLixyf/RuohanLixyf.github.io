@@ -258,6 +258,15 @@ page_class: page--rx
   .page__content .pj h3 { font-size: 13.5px; line-height: 1.4; }
   .page__content .pj p, .page__content .hub-p .pj p { font-size: 12px; line-height: 1.6; color: #a9c0da; }
   .scale-view { border: 0; border-radius: 22px; background: radial-gradient(100% 100% at 50% 30%, rgba(46,169,232,.1), transparent 75%); }
+  /* content-shaped panels */
+  .dt { grid-template-columns: 1fr !important; gap: 1.1rem !important; align-items: start; }
+  .dt img { width: 100%; height: auto; max-height: 240px; object-fit: contain; }
+  .dt .stats { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  @media (max-width: 700px) { .dt .stats { grid-template-columns: repeat(2, 1fr); } }
+  .hub-p .p-grid { grid-template-columns: 1fr !important; gap: 1.15rem !important; }
+  .pj-top { flex-wrap: wrap; }
+  .pj-top img { height: 26px; width: auto; max-width: 160px; object-fit: contain; padding: 3px 8px; }
+  .hub-s .panel .scale-view { min-height: 320px; }
   @media (max-width: 900px) { .hub-a .panel, .hub-b .panel, .hub-d .panel, .hub-p .panel, .hub-s .panel { padding: 1.2rem 1.2rem 1.4rem; } }
 
   /* auto-hiding navigation: hidden during the intro, revealed by moving the pointer to the top afterwards */
@@ -569,13 +578,21 @@ page_class: page--rx
   }
   var noMotion0 = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* panel goes on whichever side of the frozen node has the most room */
+  /* panel size follows its content: each module has a preferred width / height; it goes beside the node if that fits,
+     otherwise above or below it, otherwise it floats over the centre of the stage */
+  var FIT = { a: [620, 420, 1100], b: [560, 420, 900], d: [640, 440, 820], s: [640, 420, 900], p: [440, 420, 580] };
   function fitPanel(k) {
     if (mobile() || k === 'core') return;
     var h = stage.querySelector('.hub-' + k), n = h.querySelector('.node'), pn = h.querySelector('.panel'), s = stage.getBoundingClientRect(), r = n.getBoundingClientRect();
-    var L = r.left - s.left, R = s.right - r.right, T = r.top - s.top, B = s.bottom - r.bottom, g = 18, m = s.width * .03;
+    var L = r.left - s.left, R = s.right - r.right, T = r.top - s.top, B = s.bottom - r.bottom, g = 18, m = s.width * .03, f = FIT[k] || [520, 400, 900], SW = s.width, SH = s.height;
     pn.style.left = pn.style.right = pn.style.top = pn.style.bottom = '';
-    if (Math.max(L, R) >= 430) { if (R >= L) { pn.style.left = (r.right - s.left + g) + 'px'; pn.style.right = m + 'px'; } else { pn.style.right = (s.right - r.left + g) + 'px'; pn.style.left = m + 'px'; } pn.style.top = '5%'; pn.style.bottom = '5%'; }
-    else { pn.style.left = m + 'px'; pn.style.right = m + 'px'; if (B >= T) { pn.style.top = (r.bottom - s.top + g) + 'px'; pn.style.bottom = '3%'; } else { pn.style.bottom = (s.bottom - r.top + g) + 'px'; pn.style.top = '3%'; } }
+    function box(x0, x1, y0, y1) { var w = Math.min(f[2], x1 - x0), cx = (x0 + x1) / 2, hh = y1 - y0;
+      pn.style.left = Math.max(m, cx - w / 2) + 'px'; pn.style.right = Math.max(m, SW - (cx + w / 2)) + 'px'; pn.style.maxHeight = '';
+      if (k === 's') { pn.style.top = y0 + 'px'; pn.style.bottom = (SH - y1) + 'px'; }
+      else { pn.style.bottom = 'auto'; pn.style.maxHeight = hh + 'px'; pn.style.top = y0 + 'px'; requestAnimationFrame(function () { var ph = pn.offsetHeight; if (ph < hh) pn.style.top = (y0 + (hh - ph) / 2) + 'px'; }); } }
+    if (Math.max(L, R) - g - m >= f[0]) { if (R >= L) box(r.right - s.left + g, SW - m, SH * .05, SH * .95); else box(m, r.left - s.left - g, SH * .05, SH * .95); }
+    else if (Math.max(T, B) - g >= f[1]) { if (B >= T) box(m, SW - m, r.bottom - s.top + g, SH * .97); else box(m, SW - m, SH * .03, r.top - s.top - g); }
+    else box(m, SW - m, SH * .04, SH * .96);
   }
   var _open = open; open = function (k) { fitPanel(k); _open(k); };
 
